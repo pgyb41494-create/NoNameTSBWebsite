@@ -32,6 +32,18 @@ function newSection(text = "") {
   return { id: uid("s"), text, thumbnail: "", components: [] };
 }
 
+function emptyReplyEmbed() {
+  return {
+    title: "",
+    body: "",
+    footer: "",
+    gif: "",
+    thumbnail: "",
+    color: "5865F2",
+    sections: [],
+  };
+}
+
 function newOption(label = "Option") {
   return {
     id: uid("opt"),
@@ -40,6 +52,8 @@ function newOption(label = "Option") {
     emoji: "",
     action: "ephemeral",
     reply: "",
+    replyFormat: "text",
+    replyEmbed: emptyReplyEmbed(),
     targetEmbed: "",
     includeComponents: false,
   };
@@ -55,6 +69,8 @@ function newComponent(kind = "button") {
       emoji: "",
       action: "ephemeral",
       reply: "",
+      replyFormat: "text",
+      replyEmbed: emptyReplyEmbed(),
       targetEmbed: "",
       includeComponents: false,
       url: "",
@@ -69,6 +85,8 @@ function newComponent(kind = "button") {
     emoji: "",
     action: "ephemeral",
     reply: "Thanks!",
+    replyFormat: "text",
+    replyEmbed: emptyReplyEmbed(),
     targetEmbed: "",
     includeComponents: false,
     url: "",
@@ -88,6 +106,137 @@ function styleClass(style) {
   return "primary";
 }
 
+function ReplyEmbedEditor({ value, onChange }) {
+  const embed = { ...emptyReplyEmbed(), ...(value || {}) };
+  const sections = Array.isArray(embed.sections) ? embed.sections : [];
+
+  function patch(key, next) {
+    onChange({ ...embed, [key]: next });
+  }
+
+  function updateSection(idx, patchObj) {
+    const next = [...sections];
+    next[idx] = { ...next[idx], ...patchObj };
+    patch("sections", next);
+  }
+
+  return (
+    <div className="dh-reply-embed">
+      <p className="dh-hint">Same layout as the main embed UI — no buttons or dropdowns.</p>
+      <div className="dh-field">
+        <label className="dh-label">Title</label>
+        <input
+          className="dh-input"
+          placeholder="Optional title"
+          value={embed.title || ""}
+          onChange={(e) => patch("title", e.target.value)}
+        />
+      </div>
+      <div className="dh-field">
+        <label className="dh-label">Main body</label>
+        <textarea
+          className="dh-input dh-textarea"
+          rows={4}
+          placeholder="Primary text…"
+          value={embed.body || ""}
+          onChange={(e) => patch("body", e.target.value)}
+        />
+      </div>
+      <div className="dh-field">
+        <label className="dh-label">Footer</label>
+        <input
+          className="dh-input"
+          placeholder="Optional footer"
+          value={embed.footer || ""}
+          onChange={(e) => patch("footer", e.target.value)}
+        />
+      </div>
+      <div className="dh-field">
+        <label className="dh-label">Color</label>
+        <div className="dh-color-row">
+          <input
+            type="color"
+            className="dh-color-swatch"
+            value={`#${normalizeHex(embed.color)}`}
+            onChange={(e) => patch("color", e.target.value.replace("#", ""))}
+          />
+          <input
+            className="dh-input"
+            value={normalizeHex(embed.color)}
+            onChange={(e) => patch("color", e.target.value)}
+            placeholder="5865F2"
+          />
+        </div>
+      </div>
+      <div className="dh-field">
+        <label className="dh-label">Top image / GIF URL</label>
+        <input
+          className="dh-input"
+          placeholder="https://"
+          value={embed.gif || ""}
+          onChange={(e) => patch("gif", e.target.value)}
+        />
+      </div>
+      <div className="dh-field">
+        <label className="dh-label">Title thumbnail URL</label>
+        <input
+          className="dh-input"
+          placeholder="https://"
+          value={embed.thumbnail || ""}
+          onChange={(e) => patch("thumbnail", e.target.value)}
+        />
+      </div>
+      <div className="dh-comps-head">
+        <strong>Sections</strong>
+        <button
+          type="button"
+          className="btn ghost"
+          onClick={() => patch("sections", [...sections, { id: uid("rs"), text: "", thumbnail: "" }])}
+        >
+          + Section
+        </button>
+      </div>
+      {sections.map((section, idx) => (
+        <div className="dh-option-card" key={section.id || idx}>
+          <div className="dh-section-head">
+            <strong>Section {idx + 1}</strong>
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => patch("sections", sections.filter((_, i) => i !== idx))}
+            >
+              Remove
+            </button>
+          </div>
+          <textarea
+            className="dh-input dh-textarea"
+            rows={3}
+            placeholder="Section text…"
+            value={section.text || ""}
+            onChange={(e) => updateSection(idx, { text: e.target.value })}
+          />
+          <input
+            className="dh-input"
+            placeholder="Optional section thumbnail URL"
+            value={section.thumbnail || ""}
+            onChange={(e) => updateSection(idx, { thumbnail: e.target.value })}
+          />
+        </div>
+      ))}
+      <div className="dh-reply-preview">
+        <div className="dh-preview-label">Ephemeral preview</div>
+        <EmbedPreview
+          form={{
+            ...embed,
+            components: [],
+            sections: sections.map((s) => ({ ...s, components: [] })),
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 function ActionEditor({
   value,
   onChange,
@@ -96,6 +245,7 @@ function ActionEditor({
   labelPrefix = "",
 }) {
   const action = value.action || "ephemeral";
+  const replyFormat = value.replyFormat === "embed" ? "embed" : "text";
   return (
     <>
       <div className="dh-field">
@@ -105,23 +255,48 @@ function ActionEditor({
           value={action}
           onChange={(e) => onChange({ action: e.target.value })}
         >
-          <option value="ephemeral">Send ephemeral message</option>
-          <option value="embed">Send another embed (ephemeral)</option>
+          <option value="ephemeral">Send ephemeral reply</option>
+          <option value="embed">Send another saved embed</option>
           {showUrl ? <option value="url">Open URL</option> : null}
         </select>
       </div>
 
       {action === "ephemeral" ? (
-        <div className="dh-field">
-          <label className="dh-label">{labelPrefix}Ephemeral text</label>
-          <textarea
-            className="dh-input dh-textarea"
-            rows={3}
-            placeholder="Only the clicker sees this…"
-            value={value.reply || ""}
-            onChange={(e) => onChange({ reply: e.target.value })}
-          />
-        </div>
+        <>
+          <div className="dh-field">
+            <label className="dh-label">{labelPrefix}Reply as</label>
+            <select
+              className="dh-input"
+              value={replyFormat}
+              onChange={(e) =>
+                onChange({
+                  replyFormat: e.target.value,
+                  replyEmbed: value.replyEmbed || emptyReplyEmbed(),
+                })
+              }
+            >
+              <option value="text">Normal message</option>
+              <option value="embed">Embed (no buttons / dropdowns)</option>
+            </select>
+          </div>
+          {replyFormat === "text" ? (
+            <div className="dh-field">
+              <label className="dh-label">{labelPrefix}Message text</label>
+              <textarea
+                className="dh-input dh-textarea"
+                rows={3}
+                placeholder="Only the clicker sees this…"
+                value={value.reply || ""}
+                onChange={(e) => onChange({ reply: e.target.value })}
+              />
+            </div>
+          ) : (
+            <ReplyEmbedEditor
+              value={value.replyEmbed || emptyReplyEmbed()}
+              onChange={(replyEmbed) => onChange({ replyEmbed, replyFormat: "embed" })}
+            />
+          )}
+        </>
       ) : null}
 
       {action === "embed" ? (
