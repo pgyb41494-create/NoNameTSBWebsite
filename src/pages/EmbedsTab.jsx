@@ -1405,16 +1405,18 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
   return (
     <div className="dk-shell">
       <aside className="dk-sidebar">
-        <div className="dk-sidebar-head">
-          <strong>Embeds</strong>
-          <button className="dk-toolbar-btn" type="button" onClick={startNew}>New</button>
+        <div className="dk-sidebar-top">
+          <div className="dk-sidebar-head">
+            <strong>Embeds</strong>
+            <button className="dk-toolbar-btn" type="button" onClick={startNew}>New</button>
+          </div>
+          <input
+            className="dh-input dk-sidebar-search"
+            placeholder="Search embeds…"
+            value={listQuery}
+            onChange={(e) => setListQuery(e.target.value)}
+          />
         </div>
-        <input
-          className="dh-input dk-sidebar-search"
-          placeholder="Search embeds…"
-          value={listQuery}
-          onChange={(e) => setListQuery(e.target.value)}
-        />
         <div className="dk-list">
           {loading ? <p className="dk-list-empty">Loading…</p> : null}
           {!loading && filteredEmbeds.length === 0 ? (

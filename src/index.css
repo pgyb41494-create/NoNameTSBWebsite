@@ -1613,21 +1613,34 @@ h1, h2, h3, .font-display {
   display: grid;
   grid-template-columns: minmax(200px, 240px) minmax(0, 1fr) minmax(0, 1fr);
   gap: 14px;
-  align-items: start;
-  min-height: calc(100vh - 120px);
+  align-items: stretch;
+  height: calc(100vh - 112px);
+  max-height: calc(100vh - 112px);
+  min-height: 520px;
   margin: 0;
+  overflow: hidden;
 }
 .dk-sidebar {
   background: #36373d;
   border: none;
   padding: 16px;
   border-radius: 16px;
-  position: sticky;
-  top: 72px;
-  align-self: start;
-  max-height: calc(100vh - 96px);
-  overflow: auto;
+  align-self: stretch;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
   z-index: 4;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.dk-sidebar-top {
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #36373d;
+  padding-bottom: 2px;
 }
 .dk-sidebar-head {
   display: flex;
@@ -1653,6 +1666,9 @@ h1, h2, h3, .font-display {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
 }
 .dk-list-empty {
   margin: 8px 2px 0;
@@ -1673,6 +1689,7 @@ h1, h2, h3, .font-display {
   color: #dbdee1;
   font: inherit;
   cursor: pointer;
+  flex-shrink: 0;
 }
 .dk-list-item small {
   color: #949ba4;
@@ -1686,10 +1703,12 @@ h1, h2, h3, .font-display {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: calc(100vh - 120px);
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
   background: #36373d;
   border-radius: 16px;
-  overflow: visible;
+  overflow: hidden;
 }
 .dk-toolbar {
   display: flex;
@@ -1701,9 +1720,10 @@ h1, h2, h3, .font-display {
   background: #36373d;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 16px 16px 0 0;
+  flex-shrink: 0;
   position: sticky;
-  top: 56px;
-  z-index: 6;
+  top: 0;
+  z-index: 8;
 }
 .dk-toolbar-left {
   display: flex;
@@ -1715,9 +1735,11 @@ h1, h2, h3, .font-display {
 }
 .dk-toolbar-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 .dk-toolbar-btn {
   background: #4e5058;
@@ -1774,6 +1796,7 @@ h1, h2, h3, .font-display {
   margin: 0;
   padding: 0 16px 8px;
   font-size: 12px;
+  flex-shrink: 0;
 }
 .dk-editor-scroll {
   flex: 1;
@@ -2212,11 +2235,10 @@ h1, h2, h3, .font-display {
   background: #404249;
 }
 .dk-preview {
-  position: sticky;
-  top: 72px;
-  align-self: start;
-  height: calc(100vh - 96px);
-  min-height: 480px;
+  align-self: stretch;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
   background: #404249;
   border-radius: 16px;
   overflow: hidden;
@@ -2225,10 +2247,10 @@ h1, h2, h3, .font-display {
 }
 .dk-preview .dh-live {
   height: 100%;
-  min-height: 480px;
+  min-height: 0;
   max-height: none;
   border-radius: 16px;
-  overflow: hidden;
+  overflow: auto;
   background: #313338;
 }
 .dk-preview .dh-live-channel-sub {
@@ -2258,35 +2280,46 @@ h1, h2, h3, .font-display {
 @media (max-width: 1200px) {
   .dk-shell {
     grid-template-columns: minmax(180px, 210px) minmax(0, 1fr);
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .dk-sidebar,
+  .dk-workspace {
+    height: auto;
+    max-height: none;
+  }
+  .dk-workspace {
+    min-height: min(70vh, 720px);
+    max-height: calc(100vh - 120px);
   }
   .dk-preview {
     grid-column: 1 / -1;
-    position: static;
     height: min(520px, 70vh);
     min-height: 420px;
+    max-height: none;
   }
 }
 @media (max-width: 860px) {
   .dk-shell {
     grid-template-columns: 1fr;
+    height: auto;
+    max-height: none;
+    overflow: visible;
   }
   .dk-sidebar {
-    position: static;
-    max-height: none;
+    max-height: 280px;
   }
   .dk-workspace {
-    min-height: auto;
+    min-height: 520px;
+    max-height: calc(100vh - 100px);
   }
   .dk-preview {
-    position: static;
     height: min(480px, 65vh);
     min-height: 380px;
   }
 }
 @media (max-width: 760px) {
-  .dk-toolbar {
-    top: 48px;
-  }
   .dk-toolbar-left {
     width: 100%;
   }
