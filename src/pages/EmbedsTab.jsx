@@ -235,11 +235,16 @@ function hydrateForm(embed) {
     mode,
     color: normalizeHex(embed.color),
     mediaUrl: mode === "standard" ? embed.gif || "" : "",
-    blocks: mode === "components" ? blocksFromLegacy(embed) : [],
+    blocks: mode === "components"
+      ? (() => {
+          const blocks = blocksFromLegacy(embed);
+          return blocks.length ? blocks : [newBlock("text")];
+        })()
+      : [],
     content: embed.content || "",
     sections: Array.isArray(embed.sections) ? embed.sections : [],
     components: Array.isArray(embed.components) ? embed.components : [],
-    hasMessage: hasContent,
+    hasMessage: Boolean(hasContent || embed.name),
   };
 }
 
@@ -1076,6 +1081,22 @@ function MessageEditor({ form, embedNames, onPatch, onDelete }) {
       </div>
       {open ? (
         <div className="dk-msg-body">
+          {form.mode === "standard" ? (
+            <div className="dh-field">
+              <div className="dk-field-head">
+                <label className="dh-label">Content</label>
+                <CharCount value={form.content} max={2000} />
+              </div>
+              <textarea
+                className="dh-input dh-textarea"
+                rows={6}
+                placeholder="Message content…"
+                value={form.content || ""}
+                onChange={(e) => onPatch({ content: e.target.value })}
+              />
+            </div>
+          ) : null}
+
           <CollapsibleStub label="Thread" />
           <CollapsibleStub label="Profile" />
           <CollapsibleStub label={`Attachments (${attachmentCount}/10)`} defaultOpen={attachmentCount > 0}>
@@ -1094,29 +1115,15 @@ function MessageEditor({ form, embedNames, onPatch, onDelete }) {
             )}
           </CollapsibleStub>
 
-          {form.mode === "standard" ? (
-            <div className="dh-field">
-              <div className="dk-field-head">
-                <label className="dh-label">Content</label>
-                <CharCount value={form.content} max={2000} />
-              </div>
-              <textarea
-                className="dh-input dh-textarea"
-                rows={6}
-                placeholder="Message content…"
-                value={form.content || ""}
-                onChange={(e) => onPatch({ content: e.target.value })}
-              />
-            </div>
-          ) : (
+          {form.mode === "components" ? (
             <ContainerEditor form={form} embedNames={embedNames} onPatch={onPatch} />
-          )}
+          ) : null}
 
           <div className="dk-msg-footer">
             {form.mode === "components" ? (
               <AddMenu
                 label="Add"
-                items={CONTAINER_BLOCK_TYPES}
+                items={[{ type: "text", label: "Text" }, { type: "media", label: "Media Gallery" }, { type: "separator", label: "Separator" }, { type: "row", label: "Row" }]}
                 onPick={(type) => onPatch({ blocks: [...(form.blocks || []), newBlock(type)] })}
               />
             ) : (
@@ -1194,7 +1201,8 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
       mode,
       content: "",
       mediaUrl: "",
-      blocks: mode === "components" ? [] : [],
+      // Match Discohook: new component messages start with Container → empty Text
+      blocks: mode === "components" ? [newBlock("text")] : [],
     });
   }
 
