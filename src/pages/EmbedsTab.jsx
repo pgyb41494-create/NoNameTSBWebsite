@@ -29,8 +29,8 @@ const BUTTON_STYLES = [
   { value: "DANGER", label: "Red" },
 ];
 
-const BLOCK_TYPES = [
-  { type: "text", label: "Content" },
+const CONTAINER_BLOCK_TYPES = [
+  { type: "text", label: "Text" },
   { type: "media", label: "Media Gallery" },
   { type: "separator", label: "Separator" },
   { type: "row", label: "Row" },
@@ -318,6 +318,68 @@ function IconBtn({ title, onClick, disabled, children }) {
       {children}
     </button>
   );
+}
+
+function CollapsibleStub({ label, children, defaultOpen = false }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="dk-stub">
+      <button type="button" className="dk-stub-toggle" onClick={() => setOpen((v) => !v)}>
+        {open ? "▼" : "▶"} {label}
+      </button>
+      {open && children ? <div className="dk-stub-body">{children}</div> : null}
+    </div>
+  );
+}
+
+function AddMenu({ label = "Add", items, onPick, variant = "blurple", className = "" }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onDoc(e) {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    }
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, [open]);
+
+  return (
+    <div className={`dk-add-menu-wrap ${className}`} ref={ref}>
+      <button
+        type="button"
+        className={`dk-btn ${variant === "gray" ? "dk-btn-gray" : "dk-btn-blurple"}`}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {label} <span className="dk-caret" aria-hidden="true">▾</span>
+      </button>
+      {open ? (
+        <div className="dk-add-menu">
+          {items.map((item) => (
+            <button
+              key={item.type || item.key}
+              type="button"
+              onClick={() => {
+                onPick(item.type || item.key);
+                setOpen(false);
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function textBlockLabel(blocks, index) {
+  let n = 0;
+  for (let i = 0; i <= index; i += 1) {
+    if (blocks[i]?.type === "text") n += 1;
+  }
+  return `Text ${n}`;
 }
 
 function ReplyEmbedEditor({ value, onChange }) {
@@ -785,15 +847,18 @@ function MessageChooser({ open, onClose, onPick }) {
   );
 }
 
-function BlockEditor({ block, index, total, embedNames, onChange, onMove, onDuplicate, onRemove }) {
+function BlockEditor({ block, index, blocks, total, embedNames, onChange, onMove, onDuplicate, onRemove }) {
   const [open, setOpen] = useState(true);
+  const [accessoryOpen, setAccessoryOpen] = useState(Boolean(block.thumbnail));
+
   const label =
     block.type === "media" ? "Media Gallery" :
     block.type === "separator" ? "Separator" :
-    block.type === "row" ? "Row" : "Content";
+    block.type === "row" ? "Row" :
+    textBlockLabel(blocks, index);
 
   return (
-    <div className="dk-block">
+    <div className="dk-block dk-block-nested">
       <div className="dk-block-head">
         <button type="button" className="dk-block-toggle" onClick={() => setOpen((v) => !v)}>
           {open ? "▼" : "▶"} {label}
@@ -802,7 +867,7 @@ function BlockEditor({ block, index, total, embedNames, onChange, onMove, onDupl
           <IconBtn title="Move up" disabled={index === 0} onClick={() => onMove(-1)}>↑</IconBtn>
           <IconBtn title="Move down" disabled={index >= total - 1} onClick={() => onMove(1)}>↓</IconBtn>
           <IconBtn title="Duplicate" onClick={onDuplicate}>⧉</IconBtn>
-          <IconBtn title="Delete" onClick={onRemove}>✕</IconBtn>
+          <IconBtn title="Delete" onClick={onRemove}>🗑</IconBtn>
         </div>
       </div>
       {open ? (
@@ -811,25 +876,34 @@ function BlockEditor({ block, index, total, embedNames, onChange, onMove, onDupl
             <>
               <div className="dh-field">
                 <div className="dk-field-head">
-                  <label className="dh-label">Text</label>
+                  <label className="dh-label">Content *</label>
                   <CharCount value={block.content} max={4000} />
                 </div>
                 <textarea
                   className="dh-input dh-textarea"
                   rows={5}
-                  placeholder="Message text… Use # Heading for title, -# for footer"
+                  placeholder="Message text…"
                   value={block.content || ""}
                   onChange={(e) => onChange({ content: e.target.value })}
                 />
               </div>
-              <div className="dh-field">
-                <label className="dh-label">Thumbnail URL</label>
-                <input
-                  className="dh-input"
-                  placeholder="https://"
-                  value={block.thumbnail || ""}
-                  onChange={(e) => onChange({ thumbnail: e.target.value })}
-                />
+              <div className="dh-field dk-accessory-field">
+                <label className="dh-label">Accessory</label>
+                {block.thumbnail || accessoryOpen ? (
+                  <input
+                    className="dh-input"
+                    placeholder="Thumbnail URL"
+                    value={block.thumbnail || ""}
+                    onChange={(e) => onChange({ thumbnail: e.target.value })}
+                  />
+                ) : (
+                  <AddMenu
+                    label="Add Accessory"
+                    variant="gray"
+                    items={[{ key: "thumbnail", label: "Thumbnail" }]}
+                    onPick={() => setAccessoryOpen(true)}
+                  />
+                )}
               </div>
             </>
           ) : null}
@@ -852,7 +926,7 @@ function BlockEditor({ block, index, total, embedNames, onChange, onMove, onDupl
                   checked={block.divider !== false}
                   onChange={(e) => onChange({ divider: e.target.checked })}
                 />
-                Show divider line
+                Divider
               </label>
               <div className="dh-field">
                 <label className="dh-label">Spacing</label>
@@ -880,32 +954,23 @@ function BlockEditor({ block, index, total, embedNames, onChange, onMove, onDupl
   );
 }
 
-function MessageCard({ form, embedNames, onPatch, onDelete }) {
+function ContainerEditor({ form, embedNames, onPatch }) {
   const [open, setOpen] = useState(true);
-  const [addOpen, setAddOpen] = useState(false);
-  const addRef = useRef(null);
-
-  useEffect(() => {
-    if (!addOpen) return;
-    function onDoc(e) {
-      if (addRef.current && !addRef.current.contains(e.target)) setAddOpen(false);
-    }
-    document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
-  }, [addOpen]);
+  const [spoiler, setSpoiler] = useState(false);
+  const blocks = form.blocks || [];
 
   function patchBlocks(next) {
     onPatch({ blocks: next });
   }
 
   function updateBlock(idx, patch) {
-    const next = [...(form.blocks || [])];
+    const next = [...blocks];
     next[idx] = { ...next[idx], ...patch };
     patchBlocks(next);
   }
 
   function moveBlock(idx, dir) {
-    const next = [...(form.blocks || [])];
+    const next = [...blocks];
     const target = idx + dir;
     if (target < 0 || target >= next.length) return;
     [next[idx], next[target]] = [next[target], next[idx]];
@@ -913,21 +978,87 @@ function MessageCard({ form, embedNames, onPatch, onDelete }) {
   }
 
   function duplicateBlock(idx) {
-    const src = form.blocks[idx];
+    const src = blocks[idx];
     const copy = { ...src, id: uid("b"), components: src.type === "row" ? [...(src.components || [])] : src.components };
-    const next = [...form.blocks];
+    const next = [...blocks];
     next.splice(idx + 1, 0, copy);
     patchBlocks(next);
   }
 
   function removeBlock(idx) {
-    patchBlocks(form.blocks.filter((_, i) => i !== idx));
+    patchBlocks(blocks.filter((_, i) => i !== idx));
   }
 
   function addBlock(type) {
-    patchBlocks([...(form.blocks || []), newBlock(type)]);
-    setAddOpen(false);
+    patchBlocks([...blocks, newBlock(type)]);
   }
+
+  return (
+    <div className="dk-container">
+      <div className="dk-container-head">
+        <button type="button" className="dk-block-toggle" onClick={() => setOpen((v) => !v)}>
+          {open ? "▼" : "▶"} Container 1
+        </button>
+        <div className="dk-block-tools">
+          <IconBtn title="Move up" disabled>↑</IconBtn>
+          <IconBtn title="Move down" disabled>↓</IconBtn>
+          <IconBtn title="Duplicate" disabled>⧉</IconBtn>
+          <IconBtn title="Delete" disabled>🗑</IconBtn>
+        </div>
+      </div>
+      {open ? (
+        <div className="dk-container-body">
+          <label className="dh-check dk-spoiler-check">
+            <input type="checkbox" checked={spoiler} onChange={(e) => setSpoiler(e.target.checked)} />
+            Mark as spoiler
+          </label>
+          <div className="dh-field">
+            <label className="dh-label">Sidebar Color</label>
+            <div className="dk-color-field">
+              <input
+                type="color"
+                className="dh-color-swatch"
+                value={`#${normalizeHex(form.color)}`}
+                onChange={(e) => onPatch({ color: e.target.value.replace("#", "") })}
+              />
+              <input
+                className="dh-input"
+                placeholder="Click to Set"
+                value={normalizeHex(form.color)}
+                onChange={(e) => onPatch({ color: e.target.value })}
+              />
+            </div>
+          </div>
+          <div className="dk-container-blocks">
+            {blocks.map((block, idx) => (
+              <BlockEditor
+                key={block.id || idx}
+                block={block}
+                index={idx}
+                blocks={blocks}
+                total={blocks.length}
+                embedNames={embedNames}
+                onChange={(patch) => updateBlock(idx, patch)}
+                onMove={(dir) => moveBlock(idx, dir)}
+                onDuplicate={() => duplicateBlock(idx)}
+                onRemove={() => removeBlock(idx)}
+              />
+            ))}
+          </div>
+          <AddMenu
+            label="Add"
+            items={CONTAINER_BLOCK_TYPES}
+            onPick={addBlock}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function MessageEditor({ form, embedNames, onPatch, onDelete }) {
+  const [open, setOpen] = useState(true);
+  const attachmentCount = form.mode === "standard" && form.mediaUrl ? 1 : 0;
 
   return (
     <div className="dk-msg">
@@ -939,42 +1070,16 @@ function MessageCard({ form, embedNames, onPatch, onDelete }) {
           <IconBtn title="Move up" disabled>↑</IconBtn>
           <IconBtn title="Move down" disabled>↓</IconBtn>
           <IconBtn title="Duplicate" disabled>⧉</IconBtn>
-          <IconBtn title="Delete message" onClick={onDelete}>✕</IconBtn>
+          <IconBtn title="Rename" disabled>✎</IconBtn>
+          <IconBtn title="Delete message" onClick={onDelete}>🗑</IconBtn>
         </div>
       </div>
       {open ? (
         <div className="dk-msg-body">
-          {form.mode === "standard" ? (
-            <>
-              <div className="dh-field">
-                <div className="dk-field-head">
-                  <label className="dh-label">Content</label>
-                  <CharCount value={form.content} max={2000} />
-                </div>
-                <textarea
-                  className="dh-input dh-textarea"
-                  rows={6}
-                  placeholder="Message content…"
-                  value={form.content || ""}
-                  onChange={(e) => onPatch({ content: e.target.value })}
-                />
-              </div>
-              <div className="dh-field">
-                <label className="dh-label">Color</label>
-                <div className="dh-color-row">
-                  <input
-                    type="color"
-                    className="dh-color-swatch"
-                    value={`#${normalizeHex(form.color)}`}
-                    onChange={(e) => onPatch({ color: e.target.value.replace("#", "") })}
-                  />
-                  <input
-                    className="dh-input"
-                    value={normalizeHex(form.color)}
-                    onChange={(e) => onPatch({ color: e.target.value })}
-                  />
-                </div>
-              </div>
+          <CollapsibleStub label="Thread" />
+          <CollapsibleStub label="Profile" />
+          <CollapsibleStub label={`Attachments (${attachmentCount}/10)`} defaultOpen={attachmentCount > 0}>
+            {form.mode === "standard" ? (
               <div className="dh-field">
                 <label className="dh-label">Media URL</label>
                 <input
@@ -984,54 +1089,47 @@ function MessageCard({ form, embedNames, onPatch, onDelete }) {
                   onChange={(e) => onPatch({ mediaUrl: e.target.value })}
                 />
               </div>
-            </>
+            ) : (
+              <p className="dk-stub-hint">Attachments are not wired for component messages yet.</p>
+            )}
+          </CollapsibleStub>
+
+          {form.mode === "standard" ? (
+            <div className="dh-field">
+              <div className="dk-field-head">
+                <label className="dh-label">Content</label>
+                <CharCount value={form.content} max={2000} />
+              </div>
+              <textarea
+                className="dh-input dh-textarea"
+                rows={6}
+                placeholder="Message content…"
+                value={form.content || ""}
+                onChange={(e) => onPatch({ content: e.target.value })}
+              />
+            </div>
           ) : (
-            <>
-              <div className="dh-field">
-                <label className="dh-label">Accent color</label>
-                <div className="dh-color-row">
-                  <input
-                    type="color"
-                    className="dh-color-swatch"
-                    value={`#${normalizeHex(form.color)}`}
-                    onChange={(e) => onPatch({ color: e.target.value.replace("#", "") })}
-                  />
-                  <input
-                    className="dh-input"
-                    value={normalizeHex(form.color)}
-                    onChange={(e) => onPatch({ color: e.target.value })}
-                  />
-                </div>
-              </div>
-              {(form.blocks || []).map((block, idx) => (
-                <BlockEditor
-                  key={block.id || idx}
-                  block={block}
-                  index={idx}
-                  total={form.blocks.length}
-                  embedNames={embedNames}
-                  onChange={(patch) => updateBlock(idx, patch)}
-                  onMove={(dir) => moveBlock(idx, dir)}
-                  onDuplicate={() => duplicateBlock(idx)}
-                  onRemove={() => removeBlock(idx)}
-                />
-              ))}
-              <div className="dk-add-menu-wrap" ref={addRef}>
-                <button type="button" className="btn ghost dk-add-block-btn" onClick={() => setAddOpen((v) => !v)}>
-                  + Add
-                </button>
-                {addOpen ? (
-                  <div className="dk-add-menu">
-                    {BLOCK_TYPES.map((item) => (
-                      <button key={item.type} type="button" onClick={() => addBlock(item.type)}>
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            </>
+            <ContainerEditor form={form} embedNames={embedNames} onPatch={onPatch} />
           )}
+
+          <div className="dk-msg-footer">
+            {form.mode === "components" ? (
+              <AddMenu
+                label="Add"
+                items={CONTAINER_BLOCK_TYPES}
+                onPick={(type) => onPatch({ blocks: [...(form.blocks || []), newBlock(type)] })}
+              />
+            ) : (
+              <AddMenu label="Add" variant="gray" items={[{ key: "noop", label: "Embed (coming soon)" }]} onPick={() => {}} />
+            )}
+            <button type="button" className="dk-btn dk-btn-gray" disabled>Set Link</button>
+            <AddMenu
+              label="Options"
+              variant="gray"
+              items={[{ key: "noop", label: "No options yet" }]}
+              onPick={() => {}}
+            />
+          </div>
         </div>
       ) : null}
     </div>
@@ -1047,7 +1145,6 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
   const [form, setForm] = useState({ ...EMPTY });
   const [sendChannelId, setSendChannelId] = useState("");
   const [picker, setPicker] = useState(null);
-  const [search, setSearch] = useState("");
   const [chooserOpen, setChooserOpen] = useState(false);
 
   const embedNames = useMemo(() => embeds.map((e) => e.name).filter(Boolean), [embeds]);
@@ -1072,14 +1169,7 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
     setEditingName(null);
     setForm({ ...EMPTY });
     setSendChannelId("");
-    setSearch("");
   }, [guildId]);
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return embeds;
-    return embeds.filter((e) => `${e.name} ${e.title || ""}`.toLowerCase().includes(q));
-  }, [embeds, search]);
 
   function patch(updates) {
     setForm((prev) => ({ ...prev, ...updates }));
@@ -1104,7 +1194,7 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
       mode,
       content: "",
       mediaUrl: "",
-      blocks: mode === "components" ? [newBlock("text")] : [],
+      blocks: mode === "components" ? [] : [],
     });
   }
 
@@ -1187,95 +1277,95 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
     ? `#${channels.find((c) => c.id === sendChannelId)?.name || sendChannelId}`
     : "";
 
+  function handleSavedChange(e) {
+    const name = e.target.value;
+    if (!name) {
+      startNew();
+      return;
+    }
+    const embed = embeds.find((item) => item.name === name);
+    if (embed) selectEmbed(embed);
+  }
+
   return (
     <div className="dk-shell">
-      <aside className="dk-saved">
-        <div className="dk-saved-head">
-          <strong>Saved</strong>
-          <button className="btn ghost" type="button" onClick={startNew}>New</button>
-        </div>
-        <input
-          className="dh-input"
-          placeholder="Search…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <div className="dk-saved-list">
-          {loading ? <p className="sub">Loading…</p> : null}
-          {!loading && !filtered.length ? <p className="sub">No embeds yet.</p> : null}
-          {filtered.map((embed) => (
-            <button
-              key={embed.name}
-              type="button"
-              className={`dk-saved-item ${editingName === embed.name ? "on" : ""}`}
-              onClick={() => selectEmbed(embed)}
-            >
-              <span>{embed.title || embed.name}</span>
-              <small>{embed.name}</small>
-            </button>
-          ))}
-        </div>
-      </aside>
-
-      <div className="dk-editor">
+      <div className="dk-workspace">
         <div className="dk-toolbar">
-          <div className="dk-toolbar-main">
+          <div className="dk-toolbar-left">
+            <select
+              className="dk-saved-select dh-input"
+              value={editingName || ""}
+              onChange={handleSavedChange}
+              disabled={loading}
+            >
+              <option value="">Saved embeds…</option>
+              {embeds.map((embed) => (
+                <option key={embed.name} value={embed.name}>
+                  {embed.title || embed.name}
+                </option>
+              ))}
+            </select>
+            <button className="dk-toolbar-btn" type="button" onClick={startNew}>New</button>
             <div className="dh-field dk-name-field">
-              <label className="dh-label">Embed name</label>
               <input
                 className="dh-input"
-                placeholder="welcome"
+                placeholder="embed-name"
                 value={form.name}
                 disabled={Boolean(editingName)}
                 onChange={(e) => patch({ name: e.target.value })}
+                aria-label="Embed name"
               />
             </div>
+            <PickerField
+              label=""
+              placeholder="Channel"
+              value={channelLabel}
+              onClick={() => setPicker({ kind: "channel" })}
+            />
           </div>
           <div className="dk-toolbar-actions">
             {editingName ? (
-              <button className="btn ghost" type="button" onClick={deleteEmbed}>Delete</button>
+              <button className="dk-toolbar-btn" type="button" onClick={deleteEmbed}>Delete</button>
             ) : null}
-            <button className="btn ghost" type="button" disabled={!editingName || !form.messageId} onClick={refreshEmbed}>
+            <button className="dk-toolbar-btn" type="button" disabled={!editingName || !form.messageId} onClick={refreshEmbed}>
               Refresh
             </button>
-            <button className="btn ghost" type="button" disabled={sending || !editingName} onClick={sendEmbed}>
+            <button className="dk-toolbar-btn" type="button" disabled={sending || !editingName} onClick={sendEmbed}>
               {sending ? "Sending…" : "Send"}
             </button>
-            <button className="btn" type="button" disabled={saving} onClick={saveEmbed}>
+            <button className="dk-toolbar-btn dk-toolbar-btn-primary" type="button" disabled={saving} onClick={saveEmbed}>
               {saving ? "Saving…" : "Save"}
             </button>
           </div>
         </div>
 
-        <div className="dk-send-row">
-          <PickerField
-            label="Send to channel"
-            placeholder="Pick a channel"
-            value={channelLabel}
-            onClick={() => setPicker({ kind: "channel" })}
-          />
-          {form.channelId ? (
-            <p className="sub">
-              Live in #{channels.find((c) => c.id === form.channelId)?.name || form.channelId}
-            </p>
-          ) : null}
-        </div>
+        {form.channelId ? (
+          <p className="dk-live-hint sub">
+            Live in #{channels.find((c) => c.id === form.channelId)?.name || form.channelId}
+          </p>
+        ) : null}
 
-        {!form.hasMessage ? (
-          <div className="dk-empty">
-            <p>Build a Discord message with text, media, and interactive components.</p>
-            <button type="button" className="dk-add-msg" onClick={() => setChooserOpen(true)}>
+        <div className="dk-editor-scroll">
+          {!form.hasMessage ? (
+            <button type="button" className="dk-add-msg dk-add-msg-full" onClick={() => setChooserOpen(true)}>
+              <span className="dk-add-msg-icon" aria-hidden="true">💬</span>
               Add Message
             </button>
-          </div>
-        ) : (
-          <MessageCard form={form} embedNames={embedNames} onPatch={patch} onDelete={removeMessage} />
-        )}
+          ) : (
+            <div className="dk-editor-stack">
+              <MessageEditor form={form} embedNames={embedNames} onPatch={patch} onDelete={removeMessage} />
+              <button type="button" className="dk-add-msg dk-add-msg-full" onClick={() => setChooserOpen(true)}>
+                <span className="dk-add-msg-icon" aria-hidden="true">💬</span>
+                Add Message
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
-      <aside className="dk-preview" aria-label="Live Discord preview">
+      <div className="dk-preview" aria-label="Live Discord preview">
         <EmbedPreview form={form} />
-      </aside>
+      </div>
 
       <MessageChooser open={chooserOpen} onClose={() => setChooserOpen(false)} onPick={pickMessageType} />
 
