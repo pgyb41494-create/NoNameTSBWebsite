@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { api, brand } from "../api";
 import { PickerField, PickerModal } from "../components/PickerModal";
 import { DiscordContent } from "../components/DiscordMessage";
@@ -339,42 +340,82 @@ function CollapsibleStub({ label, children, defaultOpen = false }) {
 
 function AddMenu({ label = "Add", items, onPick, variant = "blurple", className = "", menuUp = false }) {
   const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState(null);
   const ref = useRef(null);
+  const btnRef = useRef(null);
 
   useEffect(() => {
     if (!open) return;
+    function place() {
+      const el = btnRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const menuW = 200;
+      const left = Math.min(Math.max(8, r.left), window.innerWidth - menuW - 8);
+      const preferUp = menuUp || r.bottom + 220 > window.innerHeight;
+      setCoords(
+        preferUp
+          ? { left, bottom: window.innerHeight - r.top + 6, top: "auto" }
+          : { left, top: r.bottom + 6, bottom: "auto" }
+      );
+    }
+    place();
     function onDoc(e) {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+      if (ref.current && !ref.current.contains(e.target) && btnRef.current && !btnRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    }
+    function onReposition() {
+      place();
     }
     document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
-  }, [open]);
+    window.addEventListener("resize", onReposition);
+    window.addEventListener("scroll", onReposition, true);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      window.removeEventListener("resize", onReposition);
+      window.removeEventListener("scroll", onReposition, true);
+    };
+  }, [open, menuUp]);
 
   return (
     <div className={`dk-add-menu-wrap ${className}`} ref={ref}>
       <button
+        ref={btnRef}
         type="button"
         className={`dk-btn ${variant === "gray" ? "dk-btn-gray" : "dk-btn-blurple"}`}
         onClick={() => setOpen((v) => !v)}
       >
         {label} <span className="dk-caret" aria-hidden="true">▾</span>
       </button>
-      {open ? (
-        <div className={`dk-add-menu ${menuUp ? "dk-add-menu-up" : ""}`}>
-          {items.map((item) => (
-            <button
-              key={item.type || item.key}
-              type="button"
-              onClick={() => {
-                onPick(item.type || item.key);
-                setOpen(false);
+      {open && coords
+        ? createPortal(
+            <div
+              className="dk-add-menu dk-add-menu-fixed"
+              style={{
+                position: "fixed",
+                left: coords.left,
+                top: coords.top === "auto" ? undefined : coords.top,
+                bottom: coords.bottom === "auto" ? undefined : coords.bottom,
+                zIndex: 4000,
               }}
             >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
+              {items.map((item) => (
+                <button
+                  key={item.type || item.key}
+                  type="button"
+                  onClick={() => {
+                    onPick(item.type || item.key);
+                    setOpen(false);
+                  }}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>,
+            document.body
+          )
+        : null}
     </div>
   );
 }
@@ -1262,6 +1303,8 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
   const [picker, setPicker] = useState(null);
   const [chooserOpen, setChooserOpen] = useState(false);
   const [listQuery, setListQuery] = useState("");
+  const [webhookOpen, setWebhookOpen] = useState(false);
+  const [webhookUrl, setWebhookUrl] = useState("");
 
   const embedNames = useMemo(() => embeds.map((e) => e.name).filter(Boolean), [embeds]);
   const filteredEmbeds = useMemo(() => {
@@ -1439,6 +1482,13 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
       <div className="dk-workspace">
         <div className="dk-toolbar">
           <div className="dk-toolbar-left">
+            <button
+              className="dk-toolbar-btn dk-toolbar-btn-primary"
+              type="button"
+              onClick={() => setWebhookOpen(true)}
+            >
+              {webhookUrl ? "Webhook set" : "Webhook"}
+            </button>
             <div className="dh-field dk-name-field">
               <input
                 className="dh-input"
@@ -1499,6 +1549,47 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
       </div>
 
       <MessageChooser open={chooserOpen} onClose={() => setChooserOpen(false)} onPick={pickMessageType} />
+
+      {webhookOpen ? (
+        <div className="dk-chooser-overlay" onClick={() => setWebhookOpen(false)} role="presentation">
+          <div className="dk-link-modal" role="dialog" aria-modal="true" aria-label="Webhook" onClick={(e) => e.stopPropagation()}>
+            <header className="dk-chooser-head">
+              <h3>Webhook</h3>
+              <button type="button" className="dk-chooser-close" onClick={() => setWebhookOpen(false)} aria-label="Close">×</button>
+            </header>
+            <div className="dk-link-body">
+              <div className="dk-link-info">
+                <strong>Add a Discord webhook</strong>
+                <p>Paste a channel webhook URL to use when sending. You can still send through the bot channel picker.</p>
+              </div>
+              <div className="dh-field">
+                <label className="dh-label">Webhook URL</label>
+                <input
+                  className="dh-input"
+                  placeholder="https://discord.com/api/webhooks/…"
+                  value={webhookUrl}
+                  onChange={(e) => setWebhookUrl(e.target.value)}
+                />
+              </div>
+              <div className="dk-link-actions">
+                <button
+                  type="button"
+                  className="dk-btn dk-btn-gray"
+                  onClick={() => {
+                    setWebhookUrl("");
+                    setWebhookOpen(false);
+                  }}
+                >
+                  Clear
+                </button>
+                <button type="button" className="dk-btn dk-btn-blurple" onClick={() => setWebhookOpen(false)}>
+                  Save Webhook
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <PickerModal
         open={picker?.kind === "channel"}

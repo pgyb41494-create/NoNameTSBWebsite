@@ -548,11 +548,13 @@ export default function Dashboard() {
     <section className="page-hero page-hero-ash">
       <div className="wrap dash dash-ash">
         <aside className="dash-side">
-          <h2>Dashboard</h2>
-          <div className="dash-server">
-            {guildId === "network" ? <span className="server-fallback">All</span> : guildIcon(selectedGuild)}
-            <div>
-              <strong>{guildId === "network" ? "Network" : selectedGuild?.name || "Server"}</strong>
+          <div className="dash-side-top">
+            <h2>Dashboard</h2>
+            <div className="dash-server">
+              {guildId === "network" ? <span className="server-fallback">All</span> : guildIcon(selectedGuild)}
+              <div>
+                <strong>{guildId === "network" ? "Network" : selectedGuild?.name || "Server"}</strong>
+              </div>
             </div>
           </div>
           <nav className="dash-tabs">
@@ -577,9 +579,11 @@ export default function Dashboard() {
               </button>
             ))}
           </nav>
-          <button className="btn ghost" type="button" onClick={leaveServer}>
-            Change server
-          </button>
+          <div className="dash-side-foot">
+            <button className="btn ghost" type="button" onClick={leaveServer}>
+              Change server
+            </button>
+          </div>
         </aside>
 
         <div className="dash-main">
