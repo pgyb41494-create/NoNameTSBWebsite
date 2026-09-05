@@ -83,6 +83,22 @@ export const api = {
         method: "POST",
         body: { channelId },
       }),
+    embeds: (guildId) => apiFetch(`/api/staff/${guildId}/embeds`),
+    createEmbed: (guildId, body) => apiFetch(`/api/staff/${guildId}/embeds`, { method: "POST", body }),
+    updateEmbed: (guildId, name, body) =>
+      apiFetch(`/api/staff/${guildId}/embeds/${encodeURIComponent(name)}`, { method: "PUT", body }),
+    deleteEmbed: (guildId, name) =>
+      apiFetch(`/api/staff/${guildId}/embeds/${encodeURIComponent(name)}`, { method: "DELETE" }),
+    sendEmbed: (guildId, name, channelId) =>
+      apiFetch(`/api/staff/${guildId}/embeds/${encodeURIComponent(name)}/send`, {
+        method: "POST",
+        body: { channelId },
+      }),
+    refreshEmbed: (guildId, name) =>
+      apiFetch(`/api/staff/${guildId}/embeds/${encodeURIComponent(name)}/refresh`, {
+        method: "POST",
+        body: {},
+      }),
     createChannel: (guildId, body) => apiFetch(`/api/staff/${guildId}/channels`, { method: "POST", body }),
     channelMessages: (guildId, channelId, params = {}) => {
       const q = new URLSearchParams();

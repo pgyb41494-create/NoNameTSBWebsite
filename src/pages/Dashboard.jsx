@@ -4,6 +4,7 @@ import { api, brand } from "../api";
 import { useAuth } from "../auth";
 import { PickerField, PickerModal, Switch } from "../components/PickerModal";
 import PanelsTab from "./PanelsTab";
+import EmbedsTab from "./EmbedsTab";
 import ChannelChatTab from "./ChannelChatTab";
 
 const TABS = [
@@ -17,6 +18,7 @@ const TABS = [
   { id: "trainers", label: "Trainers" },
   { id: "verify", label: "Verification" },
   { id: "panels", label: "Panels" },
+  { id: "embeds", label: "Embeds" },
   { id: "audit", label: "Audit log" },
   { id: "alerts", label: "Staff alerts" },
   { id: "invites", label: "Invites" },
@@ -207,7 +209,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!user) return;
-    if (tab !== "audit" && tab !== "invites" && tab !== "alerts" && tab !== "panels") return;
+    if (tab !== "audit" && tab !== "invites" && tab !== "alerts" && tab !== "panels" && tab !== "embeds") return;
     if (!guildId || guildId === "network") {
       setAuditCfg(null);
       setAlertsCfg(null);
@@ -562,7 +564,7 @@ export default function Dashboard() {
                   (item.id === "blacklist" && isOwner)
                 );
               }
-              if (item.id === "verify" || item.id === "panels" || item.id === "audit" || item.id === "alerts" || item.id === "invites") return true;
+              if (item.id === "verify" || item.id === "panels" || item.id === "embeds" || item.id === "audit" || item.id === "alerts" || item.id === "invites") return true;
               return false;
             }).map((item) => (
               <button key={item.id} className={tab === item.id ? "on" : ""} type="button" onClick={() => setTab(item.id)}>
@@ -1000,6 +1002,15 @@ export default function Dashboard() {
               roles={roles}
               channels={channels}
               roleNames={roleNames}
+              onError={setError}
+              onNotice={setNotice}
+            />
+          ) : null}
+
+          {tab === "embeds" && hasServer ? (
+            <EmbedsTab
+              guildId={guildId}
+              channels={channels}
               onError={setError}
               onNotice={setNotice}
             />
