@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { api } from "../api";
+import { api, brand } from "../api";
 import { PickerField, PickerModal } from "../components/PickerModal";
 import { DiscordContent } from "../components/DiscordMessage";
 
@@ -224,8 +224,8 @@ function ReplyEmbedEditor({ value, onChange }) {
         </div>
       ))}
       <div className="dh-reply-preview">
-        <div className="dh-preview-label">Ephemeral preview</div>
         <EmbedPreview
+          compact
           form={{
             ...embed,
             components: [],
@@ -497,93 +497,192 @@ function ComponentsEditor({
   );
 }
 
+function previewTime() {
+  const now = new Date();
+  const h = now.getHours();
+  const m = String(now.getMinutes()).padStart(2, "0");
+  const hour12 = ((h + 11) % 12) + 1;
+  const ampm = h >= 12 ? "PM" : "AM";
+  return `Today at ${hour12}:${m} ${ampm}`;
+}
+
+function EmojiText({ text }) {
+  const raw = String(text || "");
+  if (!raw) return null;
+  const parts = raw.split(/(<a?:\w+:\d+>)/g);
+  return parts.map((part, i) => {
+    const emoji = part.match(/^<(a)?:(\w+):(\d+)>$/);
+    if (emoji) {
+      return (
+        <img
+          key={`${i}-${emoji[3]}`}
+          className="dh-btn-emoji"
+          src={`https://cdn.discordapp.com/emojis/${emoji[3]}.${emoji[1] ? "gif" : "png"}?size=32&quality=lossless`}
+          alt={`:${emoji[2]}:`}
+        />
+      );
+    }
+    return <span key={`${i}-${part.slice(0, 12)}`}>{part}</span>;
+  });
+}
+
 function PreviewControls({ components }) {
   const list = Array.isArray(components) ? components : [];
   if (!list.length) return null;
-  const buttons = [];
-  const selects = [];
-  for (const comp of list) {
-    if (comp.kind === "select") selects.push(comp);
-    else buttons.push(comp);
+  const rows = [];
+  let buttonBuf = [];
+
+  function flushButtons() {
+    if (!buttonBuf.length) return;
+    rows.push({ type: "buttons", items: buttonBuf });
+    buttonBuf = [];
   }
+
+  for (const comp of list) {
+    if (comp.kind === "select") {
+      flushButtons();
+      rows.push({ type: "select", item: comp });
+      continue;
+    }
+    buttonBuf.push(comp);
+    if (buttonBuf.length === 5) flushButtons();
+  }
+  flushButtons();
+
   return (
     <div className="dh-preview-controls">
-      {buttons.length ? (
-        <div className="dh-preview-btns">
-          {buttons.map((btn, i) => (
-            <span key={btn.id || i} className={`dh-fake-btn ${styleClass(btn.action === "url" ? "LINK" : btn.style)}`}>
-              {btn.emoji ? `${btn.emoji} ` : ""}
-              {btn.label || "Button"}
-            </span>
-          ))}
-        </div>
-      ) : null}
-      {selects.map((sel, i) => (
-        <div key={sel.id || i} className="dh-fake-select">
-          <span>{sel.label || "Choose an option"}</span>
-          <span aria-hidden="true">▾</span>
-        </div>
-      ))}
+      {rows.map((row, ri) =>
+        row.type === "select" ? (
+          <div key={`sel-${ri}`} className="dh-fake-select" title="Dropdown preview">
+            <span>{row.item.label || "Choose an option"}</span>
+            <span aria-hidden="true">▾</span>
+          </div>
+        ) : (
+          <div key={`btn-${ri}`} className="dh-preview-btns">
+            {row.items.map((btn, i) => (
+              <span
+                key={btn.id || i}
+                className={`dh-fake-btn ${styleClass(btn.action === "url" ? "LINK" : btn.style)}`}
+              >
+                {btn.emoji ? <EmojiText text={btn.emoji} /> : null}
+                <EmojiText text={btn.label || "Button"} />
+              </span>
+            ))}
+          </div>
+        )
+      )}
     </div>
   );
 }
 
-function EmbedPreview({ form, botName = "Ascendant" }) {
+function EmbedPreview({ form, botName = brand.name, compact = false }) {
   const color = `#${normalizeHex(form.color)}`;
   const sections = Array.isArray(form.sections) ? form.sections.filter((s) => String(s.text || "").trim()) : [];
   const body = String(form.body || "").trim();
   const empty = !form.title && !body && !sections.length && !form.gif;
+  const time = previewTime();
 
   return (
-    <div className="dh-preview-shell">
-      <div className="dh-preview-msg">
-        <img className="dh-preview-avatar" src="/icon.jpg" alt="" />
-        <div className="dh-preview-body">
-          <div className="dh-preview-meta">
-            <strong>{botName}</strong>
-            <span className="dh-preview-bot">APP</span>
-            <span className="dh-preview-time">Today at 12:00 PM</span>
-          </div>
-          <div className="dh-v2-card" style={{ borderColor: color }}>
-            {form.gif ? (
-              <div className="dh-v2-media">
-                <img src={form.gif} alt="" />
+    <div className={`dh-live ${compact ? "compact" : ""}`}>
+      {!compact ? (
+        <div className="dh-live-channel">
+          <span className="dh-live-hash">#</span>
+          <strong>preview</strong>
+          <span className="dh-live-channel-sub">Live Discord view</span>
+        </div>
+      ) : null}
+      <div className="dh-live-scroller">
+        <div className="dh-preview-shell">
+          <div className="dh-preview-msg">
+            <img className="dh-preview-avatar" src={brand.icon || "/icon.jpg"} alt="" />
+            <div className="dh-preview-body">
+              <div className="dh-preview-meta">
+                <strong className="dh-preview-name">{botName}</strong>
+                <span className="dh-preview-bot">
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 15.2">
+                    <path
+                      fill="currentColor"
+                      fillRule="evenodd"
+                      d="M7.4,11.17 L4.35,8.12 L5.52,6.94 L7.4,8.81 L10.48,5.72 L11.65,6.89 L7.4,11.17 Z M12.2,0 L3.8,0 C1.7,0 0,1.7 0,3.8 L0,11.4 C0,13.5 1.7,15.2 3.8,15.2 L12.2,15.2 C14.3,15.2 16,13.5 16,11.4 L16,3.8 C16,1.7 14.3,0 12.2,0 Z"
+                    />
+                  </svg>
+                  APP
+                </span>
+                <span className="dh-preview-time">{time}</span>
               </div>
-            ) : null}
-            {form.title ? (
-              <div className="dh-v2-title-row">
-                <h3 className="dh-v2-title"># {form.title}</h3>
-                {form.thumbnail ? <img className="dh-v2-thumb" src={form.thumbnail} alt="" /> : null}
-              </div>
-            ) : null}
-            {body ? (
-              <div className="dh-v2-section">
-                {(form.title || form.gif) ? <hr className="dh-v2-divider" /> : null}
-                <div className="dh-v2-text">
-                  <DiscordContent content={body} />
-                </div>
-              </div>
-            ) : null}
-            {sections.map((section, idx) => (
-              <div key={section.id || idx} className="dh-v2-section">
-                {form.title || body || idx > 0 ? <hr className="dh-v2-divider" /> : null}
-                <div className="dh-v2-section-row">
-                  <div className="dh-v2-text">
-                    <DiscordContent content={section.text} />
+
+              <div className="dh-v2-card" style={{ "--dh-accent": color }}>
+                {form.gif ? (
+                  <div className="dh-v2-media">
+                    <img src={form.gif} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} />
                   </div>
-                  {section.thumbnail ? <img className="dh-v2-thumb" src={section.thumbnail} alt="" /> : null}
-                </div>
-                <PreviewControls components={section.components} />
+                ) : null}
+
+                {form.title ? (
+                  <div className={`dh-v2-block ${form.thumbnail ? "with-thumb" : ""}`}>
+                    <div className="dh-v2-text">
+                      <DiscordContent content={`# ${form.title}`} />
+                    </div>
+                    {form.thumbnail ? (
+                      <img
+                        className="dh-v2-thumb"
+                        src={form.thumbnail}
+                        alt=""
+                        onError={(e) => { e.currentTarget.style.display = "none"; }}
+                      />
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {body ? (
+                  <>
+                    {(form.title || form.gif) ? <div className="dh-v2-sep" /> : null}
+                    <div className="dh-v2-block">
+                      <div className="dh-v2-text">
+                        <DiscordContent content={body} />
+                      </div>
+                    </div>
+                  </>
+                ) : null}
+
+                {sections.map((section, idx) => (
+                  <div key={section.id || idx}>
+                    {(form.title || body || form.gif || idx > 0) ? <div className="dh-v2-sep" /> : null}
+                    <div className={`dh-v2-block ${section.thumbnail ? "with-thumb" : ""}`}>
+                      <div className="dh-v2-text">
+                        <DiscordContent content={section.text} />
+                      </div>
+                      {section.thumbnail ? (
+                        <img
+                          className="dh-v2-thumb"
+                          src={section.thumbnail}
+                          alt=""
+                          onError={(e) => { e.currentTarget.style.display = "none"; }}
+                        />
+                      ) : null}
+                    </div>
+                    <PreviewControls components={section.components} />
+                  </div>
+                ))}
+
+                {empty ? (
+                  <p className="dh-v2-empty">Nothing to preview yet — add a title, body, image, or section.</p>
+                ) : null}
+
+                {form.footer ? (
+                  <>
+                    <div className="dh-v2-sep" />
+                    <div className="dh-v2-block">
+                      <div className="dh-v2-text">
+                        <DiscordContent content={`-# ${form.footer}`} />
+                      </div>
+                    </div>
+                  </>
+                ) : null}
+
+                <PreviewControls components={form.components} />
               </div>
-            ))}
-            {empty ? <p className="dh-v2-empty">Empty embed — add a title, main body, image, or section.</p> : null}
-            {form.footer ? (
-              <>
-                <hr className="dh-v2-divider" />
-                <p className="dh-v2-footer">-# {form.footer}</p>
-              </>
-            ) : null}
-            <PreviewControls components={form.components} />
+            </div>
           </div>
         </div>
       </div>
@@ -1044,10 +1143,9 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
         </div>
       </div>
 
-      <div className="dh-preview-pane">
-        <div className="dh-preview-label">Preview</div>
+      <aside className="dh-preview-pane" aria-label="Live Discord preview">
         <EmbedPreview form={form} />
-      </div>
+      </aside>
 
       <PickerModal
         open={picker?.kind === "channel"}

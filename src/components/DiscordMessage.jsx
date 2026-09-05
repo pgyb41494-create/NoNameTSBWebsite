@@ -133,6 +133,11 @@ export function DiscordContent({ content, mentions = [], mentionRoles = [], ment
       continue;
     }
     flushQuote();
+    const small = line.match(/^-#\s+(.*)$/);
+    if (small) {
+      blocks.push({ type: "small", text: small[1] });
+      continue;
+    }
     const heading = line.match(/^(#{1,3})\s+(.*)$/);
     if (heading) {
       blocks.push({ type: "heading", level: heading[1].length, text: heading[2] });
@@ -160,6 +165,13 @@ export function DiscordContent({ content, mentions = [], mentionRoles = [], ment
             <Tag className={`chat-heading chat-h${block.level}`} key={`h-${i}`}>
               {inlineTokens(block.text, ctx)}
             </Tag>
+          );
+        }
+        if (block.type === "small") {
+          return (
+            <p className="chat-small" key={`s-${i}`}>
+              {inlineTokens(block.text, ctx)}
+            </p>
           );
         }
         return (
