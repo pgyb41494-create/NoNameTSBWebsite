@@ -2160,6 +2160,20 @@ h1, h2, h3, .font-display {
   margin-top: 6px;
   padding: 4px 0 2px;
   overflow: visible;
+  position: relative;
+  z-index: 6;
+}
+.dk-btn,
+.dk-toolbar-btn,
+.dk-icon-btn,
+.dk-add-msg {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.dk-add-menu-fixed {
+  pointer-events: auto;
 }
 .dk-attach-actions {
   display: flex;

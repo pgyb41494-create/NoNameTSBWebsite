@@ -338,75 +338,121 @@ function CollapsibleStub({ label, children, defaultOpen = false }) {
   );
 }
 
+const DK_MENU_CLOSE = "dk-add-menu-close";
+
 function AddMenu({ label = "Add", items, onPick, variant = "blurple", className = "", menuUp = false }) {
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState(null);
-  const ref = useRef(null);
+  const wrapRef = useRef(null);
   const btnRef = useRef(null);
+  const menuRef = useRef(null);
+  const idRef = useRef(`dk-menu-${Math.random().toString(36).slice(2)}`);
+
+  function close() {
+    setOpen(false);
+    setCoords(null);
+  }
+
+  function toggleOpen(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (open) {
+      close();
+      return;
+    }
+    // Close sibling menus without closing this one.
+    window.dispatchEvent(new CustomEvent(DK_MENU_CLOSE, { detail: idRef.current }));
+    const el = btnRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const menuW = 220;
+    const left = Math.min(Math.max(8, r.left), window.innerWidth - menuW - 8);
+    const preferUp = menuUp || r.bottom + 240 > window.innerHeight;
+    setCoords(
+      preferUp
+        ? { left, bottom: window.innerHeight - r.top + 6, top: "auto" }
+        : { left, top: r.bottom + 6, bottom: "auto" }
+    );
+    setOpen(true);
+  }
+
+  useEffect(() => {
+    function onPeerClose(e) {
+      if (e.detail === idRef.current) return;
+      close();
+    }
+    window.addEventListener(DK_MENU_CLOSE, onPeerClose);
+    return () => window.removeEventListener(DK_MENU_CLOSE, onPeerClose);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
-    function place() {
-      const el = btnRef.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const menuW = 200;
-      const left = Math.min(Math.max(8, r.left), window.innerWidth - menuW - 8);
-      const preferUp = menuUp || r.bottom + 220 > window.innerHeight;
-      setCoords(
-        preferUp
-          ? { left, bottom: window.innerHeight - r.top + 6, top: "auto" }
-          : { left, top: r.bottom + 6, bottom: "auto" }
-      );
-    }
-    place();
+
     function onDoc(e) {
-      if (ref.current && !ref.current.contains(e.target) && btnRef.current && !btnRef.current.contains(e.target)) {
-        setOpen(false);
-      }
+      const t = e.target;
+      if (btnRef.current?.contains(t)) return;
+      if (menuRef.current?.contains(t)) return;
+      if (wrapRef.current?.contains(t)) return;
+      close();
     }
-    function onReposition() {
-      place();
+
+    function onScrollOrResize() {
+      close();
     }
-    document.addEventListener("mousedown", onDoc);
-    window.addEventListener("resize", onReposition);
-    window.addEventListener("scroll", onReposition, true);
+
+    // Bubble phase so the trigger button click can open first.
+    const timer = window.setTimeout(() => {
+      document.addEventListener("click", onDoc);
+    }, 0);
+    window.addEventListener("resize", onScrollOrResize);
+    window.addEventListener("scroll", onScrollOrResize, true);
     return () => {
-      document.removeEventListener("mousedown", onDoc);
-      window.removeEventListener("resize", onReposition);
-      window.removeEventListener("scroll", onReposition, true);
+      window.clearTimeout(timer);
+      document.removeEventListener("click", onDoc);
+      window.removeEventListener("resize", onScrollOrResize);
+      window.removeEventListener("scroll", onScrollOrResize, true);
     };
-  }, [open, menuUp]);
+  }, [open]);
 
   return (
-    <div className={`dk-add-menu-wrap ${className}`} ref={ref}>
+    <div className={`dk-add-menu-wrap ${className}`} ref={wrapRef}>
       <button
         ref={btnRef}
         type="button"
         className={`dk-btn ${variant === "gray" ? "dk-btn-gray" : "dk-btn-blurple"}`}
-        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={toggleOpen}
       >
         {label} <span className="dk-caret" aria-hidden="true">▾</span>
       </button>
       {open && coords
         ? createPortal(
             <div
+              ref={menuRef}
               className="dk-add-menu dk-add-menu-fixed"
+              role="menu"
               style={{
                 position: "fixed",
                 left: coords.left,
                 top: coords.top === "auto" ? undefined : coords.top,
                 bottom: coords.bottom === "auto" ? undefined : coords.bottom,
-                zIndex: 4000,
+                zIndex: 5000,
               }}
+              onMouseDown={(e) => e.stopPropagation()}
             >
               {items.map((item) => (
                 <button
                   key={item.type || item.key}
                   type="button"
-                  onClick={() => {
+                  role="menuitem"
+                  onMouseDown={(e) => {
+                    // Pick on mousedown so outside-click handlers can't unmount before click.
+                    e.preventDefault();
+                    e.stopPropagation();
                     onPick(item.type || item.key);
-                    setOpen(false);
+                    close();
                   }}
                 >
                   {item.label}
@@ -1093,6 +1139,7 @@ function ContainerEditor({ form, embedNames, onPatch }) {
           </div>
           <AddMenu
             label="Add"
+            menuUp
             items={CONTAINER_BLOCK_TYPES}
             onPick={addBlock}
           />
