@@ -30,7 +30,7 @@ const BUTTON_STYLES = [
 ];
 
 const CONTAINER_BLOCK_TYPES = [
-  { type: "text", label: "Text" },
+  { type: "text", label: "Content" },
   { type: "media", label: "Media Gallery" },
   { type: "separator", label: "Separator" },
   { type: "row", label: "Row" },
@@ -337,7 +337,7 @@ function CollapsibleStub({ label, children, defaultOpen = false }) {
   );
 }
 
-function AddMenu({ label = "Add", items, onPick, variant = "blurple", className = "" }) {
+function AddMenu({ label = "Add", items, onPick, variant = "blurple", className = "", menuUp = false }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -360,7 +360,7 @@ function AddMenu({ label = "Add", items, onPick, variant = "blurple", className 
         {label} <span className="dk-caret" aria-hidden="true">▾</span>
       </button>
       {open ? (
-        <div className="dk-add-menu">
+        <div className={`dk-add-menu ${menuUp ? "dk-add-menu-up" : ""}`}>
           {items.map((item) => (
             <button
               key={item.type || item.key}
@@ -871,8 +871,8 @@ function BlockEditor({ block, index, blocks, total, embedNames, onChange, onMove
         <div className="dk-block-tools">
           <IconBtn title="Move up" disabled={index === 0} onClick={() => onMove(-1)}>↑</IconBtn>
           <IconBtn title="Move down" disabled={index >= total - 1} onClick={() => onMove(1)}>↓</IconBtn>
-          <IconBtn title="Duplicate" onClick={onDuplicate}>⧉</IconBtn>
-          <IconBtn title="Delete" onClick={onRemove}>🗑</IconBtn>
+          <IconBtn title="Duplicate" onClick={onDuplicate}>❐</IconBtn>
+          <IconBtn title="Delete" onClick={onRemove}>×</IconBtn>
         </div>
       </div>
       {open ? (
@@ -1007,8 +1007,8 @@ function ContainerEditor({ form, embedNames, onPatch }) {
         <div className="dk-block-tools">
           <IconBtn title="Move up" disabled>↑</IconBtn>
           <IconBtn title="Move down" disabled>↓</IconBtn>
-          <IconBtn title="Duplicate" disabled>⧉</IconBtn>
-          <IconBtn title="Delete" disabled>🗑</IconBtn>
+          <IconBtn title="Duplicate" disabled>❐</IconBtn>
+          <IconBtn title="Delete" disabled>×</IconBtn>
         </div>
       </div>
       {open ? (
@@ -1063,6 +1063,11 @@ function ContainerEditor({ form, embedNames, onPatch }) {
 
 function MessageEditor({ form, embedNames, onPatch, onDelete }) {
   const [open, setOpen] = useState(true);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [threadName, setThreadName] = useState("");
+  const [threadId, setThreadId] = useState("");
+  const [profileName, setProfileName] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState("");
   const attachmentCount = form.mode === "standard" && form.mediaUrl ? 1 : 0;
 
   return (
@@ -1074,9 +1079,9 @@ function MessageEditor({ form, embedNames, onPatch, onDelete }) {
         <div className="dk-msg-tools">
           <IconBtn title="Move up" disabled>↑</IconBtn>
           <IconBtn title="Move down" disabled>↓</IconBtn>
-          <IconBtn title="Duplicate" disabled>⧉</IconBtn>
-          <IconBtn title="Rename" disabled>✎</IconBtn>
-          <IconBtn title="Delete message" onClick={onDelete}>🗑</IconBtn>
+          <IconBtn title="Duplicate" disabled>❐</IconBtn>
+          <IconBtn title="Rename" disabled>Aa</IconBtn>
+          <IconBtn title="Delete message" onClick={onDelete}>×</IconBtn>
         </div>
       </div>
       {open ? (
@@ -1097,11 +1102,65 @@ function MessageEditor({ form, embedNames, onPatch, onDelete }) {
             </div>
           ) : null}
 
-          <CollapsibleStub label="Thread" />
-          <CollapsibleStub label="Profile" />
+          <CollapsibleStub label="Thread">
+            <p className="dk-stub-hint">Optional thread name or ID for posting into a thread.</p>
+            <div className="dh-field">
+              <div className="dk-field-head">
+                <label className="dh-label">Forum Thread Name</label>
+                <CharCount value={threadName} max={100} />
+              </div>
+              <input
+                className="dh-input"
+                value={threadName}
+                maxLength={100}
+                onChange={(e) => setThreadName(e.target.value)}
+              />
+            </div>
+            <div className="dh-field">
+              <div className="dk-field-head">
+                <label className="dh-label">Thread ID</label>
+                <CharCount value={threadId} max={30} />
+              </div>
+              <input
+                className="dh-input"
+                value={threadId}
+                maxLength={30}
+                onChange={(e) => setThreadId(e.target.value)}
+              />
+            </div>
+          </CollapsibleStub>
+
+          <CollapsibleStub label="Profile">
+            <div className="dh-field">
+              <div className="dk-field-head">
+                <label className="dh-label">Name</label>
+                <CharCount value={profileName} max={80} />
+              </div>
+              <input
+                className="dh-input"
+                value={profileName}
+                maxLength={80}
+                onChange={(e) => setProfileName(e.target.value)}
+              />
+            </div>
+            <div className="dh-field">
+              <label className="dh-label">Avatar URL</label>
+              <input
+                className="dh-input"
+                placeholder="https://"
+                value={avatarUrl}
+                onChange={(e) => setAvatarUrl(e.target.value)}
+              />
+            </div>
+          </CollapsibleStub>
+
           <CollapsibleStub label={`Attachments (${attachmentCount}/10)`} defaultOpen={attachmentCount > 0}>
+            <div className="dk-attach-actions">
+              <button type="button" className="dk-btn dk-btn-blurple" disabled>Add File</button>
+              <button type="button" className="dk-btn dk-btn-gray" disabled>Paste File</button>
+            </div>
             {form.mode === "standard" ? (
-              <div className="dh-field">
+              <div className="dh-field" style={{ marginTop: 10 }}>
                 <label className="dh-label">Media URL</label>
                 <input
                   className="dh-input"
@@ -1111,7 +1170,7 @@ function MessageEditor({ form, embedNames, onPatch, onDelete }) {
                 />
               </div>
             ) : (
-              <p className="dk-stub-hint">Attachments are not wired for component messages yet.</p>
+              <p className="dk-stub-hint">File uploads are not wired yet — use Media Gallery blocks for images.</p>
             )}
           </CollapsibleStub>
 
@@ -1123,19 +1182,68 @@ function MessageEditor({ form, embedNames, onPatch, onDelete }) {
             {form.mode === "components" ? (
               <AddMenu
                 label="Add"
-                items={[{ type: "text", label: "Text" }, { type: "media", label: "Media Gallery" }, { type: "separator", label: "Separator" }, { type: "row", label: "Row" }]}
+                menuUp
+                items={[
+                  { type: "text", label: "Content" },
+                  { type: "media", label: "Media Gallery" },
+                  { type: "separator", label: "Separator" },
+                  { type: "row", label: "Row" },
+                ]}
                 onPick={(type) => onPatch({ blocks: [...(form.blocks || []), newBlock(type)] })}
               />
             ) : (
-              <AddMenu label="Add" variant="gray" items={[{ key: "noop", label: "Embed (coming soon)" }]} onPick={() => {}} />
+              <AddMenu
+                label="Add"
+                variant="gray"
+                menuUp
+                items={[
+                  { key: "embed", label: "Add Embed" },
+                  { key: "components", label: "Add Components" },
+                ]}
+                onPick={(key) => {
+                  if (key === "components") onPatch({ mode: "components", blocks: form.blocks?.length ? form.blocks : [newBlock("text")] });
+                }}
+              />
             )}
-            <button type="button" className="dk-btn dk-btn-gray" disabled>Set Link</button>
+            <button type="button" className="dk-btn dk-btn-gray" onClick={() => setLinkOpen(true)}>Set Link</button>
             <AddMenu
               label="Options"
               variant="gray"
-              items={[{ key: "noop", label: "No options yet" }]}
+              menuUp
+              items={[
+                { key: "flags", label: "Flags" },
+                { key: "mentions", label: "Allowed Mentions" },
+                { key: "json", label: "JSON Editor" },
+                { key: "code", label: "Code Generator" },
+                { key: "copy", label: "Copy Query Data" },
+              ]}
               onPick={() => {}}
             />
+          </div>
+        </div>
+      ) : null}
+
+      {linkOpen ? (
+        <div className="dk-chooser-overlay" onClick={() => setLinkOpen(false)} role="presentation">
+          <div className="dk-link-modal" role="dialog" aria-modal="true" aria-label="Set Message Link" onClick={(e) => e.stopPropagation()}>
+            <header className="dk-chooser-head">
+              <h3>Set Message Link</h3>
+              <button type="button" className="dk-chooser-close" onClick={() => setLinkOpen(false)} aria-label="Close">×</button>
+            </header>
+            <div className="dk-link-body">
+              <div className="dk-link-info">
+                <strong>What is this?</strong>
+                <p>Paste a Discord message link to edit an existing posted message. Right-click a message in Discord and choose Copy Message Link.</p>
+              </div>
+              <div className="dh-field">
+                <label className="dh-label">Message Link</label>
+                <input className="dh-input" placeholder="https://discord.com/channels/.../.../..." />
+              </div>
+              <div className="dk-link-actions">
+                <button type="button" className="dk-btn dk-btn-blurple" onClick={() => setLinkOpen(false)}>Set Message Link</button>
+                <button type="button" className="dk-btn dk-btn-gray" onClick={() => setLinkOpen(false)}>Close</button>
+              </div>
+            </div>
           </div>
         </div>
       ) : null}
@@ -1153,8 +1261,17 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
   const [sendChannelId, setSendChannelId] = useState("");
   const [picker, setPicker] = useState(null);
   const [chooserOpen, setChooserOpen] = useState(false);
+  const [listQuery, setListQuery] = useState("");
 
   const embedNames = useMemo(() => embeds.map((e) => e.name).filter(Boolean), [embeds]);
+  const filteredEmbeds = useMemo(() => {
+    const q = listQuery.trim().toLowerCase();
+    if (!q) return embeds;
+    return embeds.filter((embed) => {
+      const hay = `${embed.name || ""} ${embed.title || ""}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [embeds, listQuery]);
 
   async function loadEmbeds() {
     setLoading(true);
@@ -1285,35 +1402,41 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
     ? `#${channels.find((c) => c.id === sendChannelId)?.name || sendChannelId}`
     : "";
 
-  function handleSavedChange(e) {
-    const name = e.target.value;
-    if (!name) {
-      startNew();
-      return;
-    }
-    const embed = embeds.find((item) => item.name === name);
-    if (embed) selectEmbed(embed);
-  }
-
   return (
     <div className="dk-shell">
+      <aside className="dk-sidebar">
+        <div className="dk-sidebar-head">
+          <strong>Embeds</strong>
+          <button className="dk-toolbar-btn" type="button" onClick={startNew}>New</button>
+        </div>
+        <input
+          className="dh-input dk-sidebar-search"
+          placeholder="Search embeds…"
+          value={listQuery}
+          onChange={(e) => setListQuery(e.target.value)}
+        />
+        <div className="dk-list">
+          {loading ? <p className="dk-list-empty">Loading…</p> : null}
+          {!loading && filteredEmbeds.length === 0 ? (
+            <p className="dk-list-empty">No embeds yet.</p>
+          ) : null}
+          {filteredEmbeds.map((embed) => (
+            <button
+              key={embed.name}
+              type="button"
+              className={`dk-list-item ${editingName === embed.name ? "on" : ""}`}
+              onClick={() => selectEmbed(embed)}
+            >
+              <span>{embed.title || embed.name}</span>
+              <small>{embed.name}</small>
+            </button>
+          ))}
+        </div>
+      </aside>
+
       <div className="dk-workspace">
         <div className="dk-toolbar">
           <div className="dk-toolbar-left">
-            <select
-              className="dk-saved-select dh-input"
-              value={editingName || ""}
-              onChange={handleSavedChange}
-              disabled={loading}
-            >
-              <option value="">Saved embeds…</option>
-              {embeds.map((embed) => (
-                <option key={embed.name} value={embed.name}>
-                  {embed.title || embed.name}
-                </option>
-              ))}
-            </select>
-            <button className="dk-toolbar-btn" type="button" onClick={startNew}>New</button>
             <div className="dh-field dk-name-field">
               <input
                 className="dh-input"
@@ -1356,14 +1479,12 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
         <div className="dk-editor-scroll">
           {!form.hasMessage ? (
             <button type="button" className="dk-add-msg dk-add-msg-full" onClick={() => setChooserOpen(true)}>
-              <span className="dk-add-msg-icon" aria-hidden="true">💬</span>
               Add Message
             </button>
           ) : (
             <div className="dk-editor-stack">
               <MessageEditor form={form} embedNames={embedNames} onPatch={patch} onDelete={removeMessage} />
               <button type="button" className="dk-add-msg dk-add-msg-full" onClick={() => setChooserOpen(true)}>
-                <span className="dk-add-msg-icon" aria-hidden="true">💬</span>
                 Add Message
               </button>
             </div>
