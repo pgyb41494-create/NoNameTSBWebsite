@@ -114,6 +114,11 @@ body.theme-ash .server-row {
 body.theme-ash .dash-side {
   border-radius: 12px;
   padding: 12px;
+  position: sticky;
+  top: 72px;
+  align-self: start;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
 }
 body.theme-ash .dash-main {
   border-radius: 12px;
@@ -561,6 +566,12 @@ h1, h2, h3, .font-display {
 .dash-side {
   border-radius: var(--radius);
   padding: 8px;
+  position: sticky;
+  top: 72px;
+  align-self: start;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  z-index: 5;
 }
 .dash-side h2 { margin: 8px 10px 4px; font-size: 16px; font-weight: 650; }
 .dash-side .sub { margin: 0 10px 12px; font-size: 12px; }
@@ -1609,7 +1620,11 @@ h1, h2, h3, .font-display {
   padding: 14px;
   border-radius: 12px;
   position: sticky;
-  top: 12px;
+  top: 72px;
+  align-self: start;
+  max-height: calc(100vh - 96px);
+  overflow: auto;
+  z-index: 4;
 }
 .dh-sidebar-head {
   display: flex;
@@ -1627,8 +1642,8 @@ h1, h2, h3, .font-display {
   flex-direction: column;
   gap: 4px;
   margin-top: 12px;
-  max-height: 560px;
-  overflow: auto;
+  max-height: none;
+  overflow: visible;
 }
 .dh-list-item {
   display: flex;
@@ -1813,9 +1828,10 @@ h1, h2, h3, .font-display {
   border-radius: 12px;
   padding: 0;
   position: sticky;
-  top: 12px;
+  top: 72px;
+  align-self: start;
   min-height: min(78vh, 860px);
-  max-height: min(86vh, 960px);
+  max-height: calc(100vh - 96px);
   overflow: hidden;
   display: flex;
   flex-direction: column;
