@@ -272,7 +272,8 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
           </button>
         </div>
         <input
-          placeholder="Search…"
+          className="dh-input"
+          placeholder="Search embeds…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -299,7 +300,7 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
         <div className="dh-editor-top">
           <div>
             <h3>{editingName ? `Edit \`${editingName}\`` : "New embed"}</h3>
-            <p className="sub">Discohook-style builder · live preview on the right · posts as Discord Components V2</p>
+            <p className="sub">Live preview on the right · posts as Discord Components V2</p>
           </div>
           <div className="dh-editor-actions">
             {editingName ? (
@@ -319,26 +320,32 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
           </button>
           {openBlocks.identity ? (
             <div className="dh-block-body">
-              <label className="dash-label">Name (id)</label>
-              <input
-                placeholder="welcome"
-                value={form.name}
-                disabled={Boolean(editingName)}
-                onChange={(e) => patch("name", e.target.value)}
-              />
-              <label className="dash-label">Color</label>
-              <div className="dh-color-row">
+              <div className="dh-field">
+                <label className="dh-label">Name (id)</label>
                 <input
-                  type="color"
-                  className="dh-color-swatch"
-                  value={`#${normalizeHex(form.color)}`}
-                  onChange={(e) => patch("color", e.target.value.replace("#", ""))}
+                  className="dh-input"
+                  placeholder="welcome"
+                  value={form.name}
+                  disabled={Boolean(editingName)}
+                  onChange={(e) => patch("name", e.target.value)}
                 />
-                <input
-                  value={normalizeHex(form.color)}
-                  onChange={(e) => patch("color", e.target.value)}
-                  placeholder="5865F2"
-                />
+              </div>
+              <div className="dh-field">
+                <label className="dh-label">Color</label>
+                <div className="dh-color-row">
+                  <input
+                    type="color"
+                    className="dh-color-swatch"
+                    value={`#${normalizeHex(form.color)}`}
+                    onChange={(e) => patch("color", e.target.value.replace("#", ""))}
+                  />
+                  <input
+                    className="dh-input"
+                    value={normalizeHex(form.color)}
+                    onChange={(e) => patch("color", e.target.value)}
+                    placeholder="5865F2"
+                  />
+                </div>
               </div>
             </div>
           ) : null}
@@ -350,19 +357,25 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
           </button>
           {openBlocks.content ? (
             <div className="dh-block-body">
-              <label className="dash-label">Title</label>
-              <input
-                placeholder="Welcome to {server}"
-                value={form.title}
-                onChange={(e) => patch("title", e.target.value)}
-              />
-              <label className="dash-label">Footer</label>
-              <input
-                placeholder="Optional footer"
-                value={form.footer}
-                onChange={(e) => patch("footer", e.target.value)}
-              />
-              <p className="sub">Variables: `{"{server}"}` `{"{members}"}` `{"{owner}"}` `{"{created}"}`</p>
+              <div className="dh-field">
+                <label className="dh-label">Title</label>
+                <input
+                  className="dh-input"
+                  placeholder="Welcome to {server}"
+                  value={form.title}
+                  onChange={(e) => patch("title", e.target.value)}
+                />
+              </div>
+              <div className="dh-field">
+                <label className="dh-label">Footer</label>
+                <input
+                  className="dh-input"
+                  placeholder="Optional footer"
+                  value={form.footer}
+                  onChange={(e) => patch("footer", e.target.value)}
+                />
+              </div>
+              <p className="dh-hint">Variables: {"{server}"} · {"{members}"} · {"{owner}"} · {"{created}"}</p>
             </div>
           ) : null}
         </div>
@@ -373,18 +386,24 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
           </button>
           {openBlocks.media ? (
             <div className="dh-block-body">
-              <label className="dash-label">Top image / GIF URL</label>
-              <input
-                placeholder="https://…"
-                value={form.gif}
-                onChange={(e) => patch("gif", e.target.value)}
-              />
-              <label className="dash-label">Title thumbnail URL</label>
-              <input
-                placeholder="https://…"
-                value={form.thumbnail}
-                onChange={(e) => patch("thumbnail", e.target.value)}
-              />
+              <div className="dh-field">
+                <label className="dh-label">Top image / GIF URL</label>
+                <input
+                  className="dh-input"
+                  placeholder="https://"
+                  value={form.gif}
+                  onChange={(e) => patch("gif", e.target.value)}
+                />
+              </div>
+              <div className="dh-field">
+                <label className="dh-label">Title thumbnail URL</label>
+                <input
+                  className="dh-input"
+                  placeholder="https://"
+                  value={form.thumbnail}
+                  onChange={(e) => patch("thumbnail", e.target.value)}
+                />
+              </div>
             </div>
           ) : null}
         </div>
@@ -417,12 +436,14 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
                     </div>
                   </div>
                   <textarea
+                    className="dh-input dh-textarea"
                     rows={4}
                     placeholder="Section text…"
                     value={section.text}
                     onChange={(e) => updateSection(idx, { text: e.target.value })}
                   />
                   <input
+                    className="dh-input"
                     placeholder="Optional section thumbnail URL"
                     value={section.thumbnail || ""}
                     onChange={(e) => updateSection(idx, { thumbnail: e.target.value })}
@@ -453,11 +474,9 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
             <div className="dh-block-body">
               <PickerField
                 label="Channel"
-                value={sendChannelId}
                 placeholder="Pick a channel"
-                display={channels.find((c) => c.id === sendChannelId)?.name || ""}
-                onOpen={() => setPicker({ kind: "channel" })}
-                onClear={() => setSendChannelId("")}
+                value={sendChannelId ? `#${channels.find((c) => c.id === sendChannelId)?.name || sendChannelId}` : ""}
+                onClick={() => setPicker({ kind: "channel" })}
               />
               <div className="dh-send-row">
                 <button className="btn" type="button" disabled={sending || !editingName} onClick={sendEmbed}>
@@ -480,17 +499,17 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
         <EmbedPreview form={form} />
       </div>
 
-      {picker?.kind === "channel" ? (
-        <PickerModal
-          title="Pick a channel"
-          items={(channels || []).map((c) => ({ id: c.id, label: `#${c.name}`, sub: c.id }))}
-          onClose={() => setPicker(null)}
-          onPick={(item) => {
-            setSendChannelId(item.id);
-            setPicker(null);
-          }}
-        />
-      ) : null}
+      <PickerModal
+        open={picker?.kind === "channel"}
+        title="Channel"
+        subtitle="Where should this embed post?"
+        searchPlaceholder="Search channels"
+        items={(channels || []).map((c) => ({ id: c.id, name: c.name, prefix: "#" }))}
+        selectedIds={sendChannelId ? [sendChannelId] : []}
+        multiple={false}
+        onClose={() => setPicker(null)}
+        onDone={(id) => setSendChannelId(id || "")}
+      />
     </div>
   );
 }

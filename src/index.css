@@ -57,6 +57,179 @@ body::after {
 #root { position: relative; z-index: 1; }
 ::selection { background: rgba(255, 255, 255, 0.2); }
 
+/* Discord ash theme — dashboard only */
+body.theme-ash {
+  background-color: #313338;
+  --bg: #313338;
+  --text: #dbdee1;
+  --muted: #b5bac1;
+  --dim: #949ba4;
+  --accent: #f2f3f5;
+  --line: #3f4147;
+  --line-strong: #4e5058;
+  --surface: #2b2d31;
+  --surface-2: #1e1f22;
+  --glass: rgba(43, 45, 49, 0.92);
+  --glass-strong: rgba(255, 255, 255, 0.04);
+  --glass-border: #3f4147;
+  --mention: #c9cdfb;
+  --mention-bg: rgba(88, 101, 242, 0.24);
+  --radius: 8px;
+}
+body.theme-ash::before {
+  background-color: #313338;
+  background-image: none;
+}
+body.theme-ash::after {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(88, 101, 242, 0.12), transparent 55%),
+    linear-gradient(180deg, #313338 0%, #2b2d31 100%);
+}
+body.theme-ash .nav-bar {
+  background: rgba(43, 45, 49, 0.88);
+  border-bottom-color: #3f4147;
+}
+body.theme-ash .nav-brand { color: #f2f3f5; }
+body.theme-ash .footer {
+  background: transparent;
+  border-top-color: #3f4147;
+  color: #949ba4;
+}
+body.theme-ash .page-hero-ash {
+  background: transparent;
+  padding-top: 28px;
+  padding-bottom: 48px;
+}
+body.theme-ash .dash-side,
+body.theme-ash .dash-main,
+body.theme-ash .glass,
+body.theme-ash .list-card,
+body.theme-ash .server-row {
+  background: #2b2d31;
+  border-color: #3f4147;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+body.theme-ash .dash-side {
+  border-radius: 12px;
+  padding: 12px;
+}
+body.theme-ash .dash-main {
+  border-radius: 12px;
+}
+body.theme-ash .dash-tabs button {
+  border-radius: 8px;
+  color: #b5bac1;
+}
+body.theme-ash .dash-tabs button.on,
+body.theme-ash .dash-tabs button:hover {
+  color: #f2f3f5;
+  background: #383a40;
+}
+body.theme-ash .dash-label {
+  color: #b5bac1;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+body.theme-ash .dash-side select,
+body.theme-ash .dash-form input,
+body.theme-ash .dash-form select,
+body.theme-ash .dash-form textarea,
+body.theme-ash .report-form input,
+body.theme-ash .report-form textarea,
+body.theme-ash .picker-field,
+body.theme-ash .panels-sidebar input,
+body.theme-ash .panels-editor input,
+body.theme-ash .panels-editor textarea,
+body.theme-ash .panels-editor select {
+  background: #1e1f22;
+  color: #dbdee1;
+  border: none;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px transparent;
+  padding: 11px 12px;
+  transition: box-shadow 0.12s ease, background 0.12s ease;
+}
+body.theme-ash .dash-form input:hover,
+body.theme-ash .dash-form select:hover,
+body.theme-ash .dash-form textarea:hover,
+body.theme-ash .picker-field:hover,
+body.theme-ash .panels-editor input:hover,
+body.theme-ash .panels-editor textarea:hover,
+body.theme-ash .panels-editor select:hover {
+  background: #232428;
+}
+body.theme-ash .dash-form input:focus,
+body.theme-ash .dash-form select:focus,
+body.theme-ash .dash-form textarea:focus,
+body.theme-ash .picker-field:focus,
+body.theme-ash .panels-editor input:focus,
+body.theme-ash .panels-editor textarea:focus,
+body.theme-ash .panels-editor select:focus {
+  outline: none;
+  background: #1e1f22;
+  box-shadow: inset 0 0 0 2px #5865f2;
+}
+body.theme-ash .picker-modal {
+  background: #313338;
+  border-color: #3f4147;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+}
+body.theme-ash .picker-head h3 { color: #f2f3f5; }
+body.theme-ash .picker-head p { color: #949ba4; }
+body.theme-ash .picker-search {
+  background: #1e1f22;
+  border: none;
+  color: #dbdee1;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px transparent;
+}
+body.theme-ash .picker-search:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px #5865f2;
+}
+body.theme-ash .picker-row {
+  border-radius: 8px;
+}
+body.theme-ash .picker-row:hover,
+body.theme-ash .picker-row.on {
+  background: #383a40;
+}
+body.theme-ash .btn {
+  border-radius: 8px;
+  background: #5865f2;
+  color: #fff;
+  border: none;
+}
+body.theme-ash .btn:hover { background: #4752c4; }
+body.theme-ash .btn.ghost {
+  background: #383a40;
+  color: #dbdee1;
+}
+body.theme-ash .btn.ghost:hover { background: #4e5058; }
+body.theme-ash .sub { color: #949ba4; }
+body.theme-ash .server-fallback {
+  background: #383a40;
+  color: #f2f3f5;
+}
+body.theme-ash .banner {
+  border-radius: 8px;
+}
+body.theme-ash .dash-main:has(.dh-layout) {
+  background: transparent;
+  border: none;
+  padding-left: 0;
+  padding-right: 0;
+  box-shadow: none;
+}
+body.theme-ash .panels-layout .panels-sidebar,
+body.theme-ash .panels-layout .panels-editor {
+  background: #2b2d31;
+  border: none;
+  border-radius: 12px;
+}
+
 a { color: inherit; text-decoration: none; }
 button { font-family: inherit; cursor: pointer; }
 h1, h2, h3, .font-display {
@@ -1425,16 +1598,16 @@ h1, h2, h3, .font-display {
 /* Discohook-style embeds builder */
 .dh-layout {
   display: grid;
-  grid-template-columns: minmax(180px, 220px) minmax(280px, 1fr) minmax(280px, 420px);
-  gap: 16px;
+  grid-template-columns: minmax(180px, 220px) minmax(280px, 1fr) minmax(300px, 440px);
+  gap: 14px;
   align-items: start;
   min-height: 640px;
 }
 .dh-sidebar {
-  border: 1px solid var(--line);
-  background: var(--surface);
-  padding: 12px;
-  border-radius: var(--radius);
+  background: #2b2d31;
+  border: none;
+  padding: 14px;
+  border-radius: 12px;
   position: sticky;
   top: 12px;
 }
@@ -1443,16 +1616,17 @@ h1, h2, h3, .font-display {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
-.dh-sidebar input {
-  width: 100%;
+.dh-sidebar-head strong {
+  color: #f2f3f5;
+  font-size: 15px;
 }
 .dh-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 10px;
+  gap: 4px;
+  margin-top: 12px;
   max-height: 560px;
   overflow: auto;
 }
@@ -1464,26 +1638,25 @@ h1, h2, h3, .font-display {
   text-align: left;
   width: 100%;
   background: transparent;
-  color: var(--text);
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  padding: 8px 10px;
+  color: #dbdee1;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 10px;
   font: inherit;
   cursor: pointer;
 }
 .dh-list-item small {
-  color: var(--dim);
+  color: #949ba4;
   font-size: 11px;
 }
 .dh-list-item.on,
 .dh-list-item:hover {
-  background: var(--surface-2);
-  border-color: var(--line-strong);
+  background: #383a40;
 }
 .dh-editor {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 .dh-editor-top {
@@ -1492,9 +1665,12 @@ h1, h2, h3, .font-display {
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
+  margin-bottom: 4px;
 }
 .dh-editor-top h3 {
   margin: 0 0 4px;
+  color: #f2f3f5;
+  font-size: 20px;
 }
 .dh-editor-actions {
   display: flex;
@@ -1502,9 +1678,9 @@ h1, h2, h3, .font-display {
   gap: 8px;
 }
 .dh-block {
-  border: 1px solid var(--line);
-  background: var(--surface);
-  border-radius: var(--radius);
+  background: #2b2d31;
+  border: none;
+  border-radius: 12px;
   overflow: hidden;
 }
 .dh-block-toggle {
@@ -1512,53 +1688,119 @@ h1, h2, h3, .font-display {
   text-align: left;
   background: transparent;
   border: 0;
-  color: var(--text);
+  color: #f2f3f5;
   font: inherit;
   font-weight: 600;
-  padding: 12px 14px;
+  padding: 14px 16px;
   cursor: pointer;
 }
 .dh-block-toggle:hover {
-  background: var(--surface-2);
+  background: rgba(255, 255, 255, 0.03);
 }
 .dh-block-body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 0 14px 14px;
+  gap: 14px;
+  padding: 0 16px 16px;
+}
+.dh-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dh-label {
+  color: #b5bac1;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.dh-input,
+.dh-textarea {
+  width: 100%;
+  background: #1e1f22;
+  color: #dbdee1;
+  border: none;
+  border-radius: 8px;
+  padding: 11px 12px;
+  font: inherit;
+  line-height: 1.4;
+  box-shadow: none;
+  transition: background 0.12s ease, box-shadow 0.12s ease;
+}
+.dh-input::placeholder,
+.dh-textarea::placeholder {
+  color: #6d6f78;
+}
+.dh-input:hover,
+.dh-textarea:hover {
+  background: #232428;
+}
+.dh-input:focus,
+.dh-textarea:focus {
+  outline: none;
+  background: #1e1f22;
+  box-shadow: inset 0 0 0 2px #5865f2;
+}
+.dh-input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.dh-textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+.dh-hint {
+  margin: 0;
+  color: #949ba4;
+  font-size: 12px;
 }
 .dh-color-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 .dh-color-swatch {
-  width: 42px;
-  height: 38px;
-  padding: 2px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   flex: 0 0 auto;
-  min-width: 42px;
+  min-width: 40px;
+  border: none;
+  border-radius: 8px;
   background: transparent;
   cursor: pointer;
+  overflow: hidden;
+}
+.dh-color-swatch::-webkit-color-swatch-wrapper { padding: 0; }
+.dh-color-swatch::-webkit-color-swatch {
+  border: none;
+  border-radius: 8px;
 }
 .dh-section-card {
-  border: 1px solid var(--line);
-  background: var(--surface-2);
-  border-radius: var(--radius);
-  padding: 10px;
+  background: #1e1f22;
+  border: none;
+  border-radius: 10px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 .dh-section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  color: #f2f3f5;
 }
 .dh-section-tools {
   display: flex;
   gap: 4px;
+}
+.dh-section-tools .btn.ghost {
+  padding: 6px 10px;
+  min-height: 0;
+  font-size: 12px;
 }
 .dh-send-row {
   display: flex;
@@ -1566,21 +1808,22 @@ h1, h2, h3, .font-display {
   gap: 8px;
 }
 .dh-preview-pane {
-  border: 1px solid var(--line);
   background: #313338;
-  border-radius: var(--radius);
-  padding: 14px;
+  border: none;
+  border-radius: 12px;
+  padding: 16px;
   position: sticky;
   top: 12px;
   min-height: 420px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
 .dh-preview-label {
   color: #b5bac1;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  margin-bottom: 12px;
+  letter-spacing: 0.06em;
+  margin-bottom: 14px;
 }
 .dh-preview-shell {
   color: #dbdee1;

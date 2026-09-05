@@ -78,6 +78,11 @@ export default function Dashboard() {
   const [roster, setRoster] = useState([]);
   const [dupes, setDupes] = useState([]);
   const [roles, setRoles] = useState([]);
+
+  useEffect(() => {
+    document.body.classList.add("theme-ash");
+    return () => document.body.classList.remove("theme-ash");
+  }, []);
   const [verifyCfg, setVerifyCfg] = useState(null);
   const [auditCfg, setAuditCfg] = useState(null);
   const [alertsCfg, setAlertsCfg] = useState(null);
@@ -318,7 +323,7 @@ export default function Dashboard() {
 
   if (!guildId) {
     return (
-      <section className="page-hero page-hero-blue">
+      <section className="page-hero page-hero-ash">
         <div className="wrap server-picker">
           <h1>Servers</h1>
           <p className="sub">Pick a server you admin. If the bot is not in it yet, invite it first.</p>
@@ -540,8 +545,8 @@ export default function Dashboard() {
   }
 
   return (
-    <section className="page-hero page-hero-blue">
-      <div className="wrap dash">
+    <section className="page-hero page-hero-ash">
+      <div className="wrap dash dash-ash">
         <aside className="dash-side">
           <h2>Dashboard</h2>
           <div className="dash-server">
