@@ -6,20 +6,73 @@ import { DiscordContent } from "../components/DiscordMessage";
 const EMPTY = {
   name: "",
   title: "",
+  body: "",
   footer: "",
   gif: "",
   thumbnail: "",
   color: "5865F2",
   sections: [],
+  components: [],
   channelId: "",
   messageId: "",
 };
 
+const BUTTON_STYLES = [
+  { value: "PRIMARY", label: "Blue" },
+  { value: "SECONDARY", label: "Gray" },
+  { value: "SUCCESS", label: "Green" },
+  { value: "DANGER", label: "Red" },
+];
+
+function uid(prefix = "id") {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 function newSection(text = "") {
+  return { id: uid("s"), text, thumbnail: "", components: [] };
+}
+
+function newOption(label = "Option") {
   return {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    text,
-    thumbnail: "",
+    id: uid("opt"),
+    label,
+    description: "",
+    emoji: "",
+    action: "ephemeral",
+    reply: "",
+    targetEmbed: "",
+    includeComponents: false,
+  };
+}
+
+function newComponent(kind = "button") {
+  if (kind === "select") {
+    return {
+      id: uid("c"),
+      kind: "select",
+      label: "Choose an option",
+      style: "PRIMARY",
+      emoji: "",
+      action: "ephemeral",
+      reply: "",
+      targetEmbed: "",
+      includeComponents: false,
+      url: "",
+      options: [newOption("Option 1")],
+    };
+  }
+  return {
+    id: uid("c"),
+    kind: "button",
+    label: "Button",
+    style: "PRIMARY",
+    emoji: "",
+    action: "ephemeral",
+    reply: "Thanks!",
+    targetEmbed: "",
+    includeComponents: false,
+    url: "",
+    options: [],
   };
 }
 
@@ -27,9 +80,285 @@ function normalizeHex(value) {
   return String(value || "5865F2").replace(/^#/, "").slice(0, 6) || "5865F2";
 }
 
+function styleClass(style) {
+  const key = String(style || "PRIMARY").toUpperCase();
+  if (key === "SUCCESS") return "success";
+  if (key === "DANGER") return "danger";
+  if (key === "SECONDARY" || key === "LINK") return "secondary";
+  return "primary";
+}
+
+function ActionEditor({
+  value,
+  onChange,
+  embedNames,
+  showUrl = false,
+  labelPrefix = "",
+}) {
+  const action = value.action || "ephemeral";
+  return (
+    <>
+      <div className="dh-field">
+        <label className="dh-label">{labelPrefix}Action</label>
+        <select
+          className="dh-input"
+          value={action}
+          onChange={(e) => onChange({ action: e.target.value })}
+        >
+          <option value="ephemeral">Send ephemeral message</option>
+          <option value="embed">Send another embed (ephemeral)</option>
+          {showUrl ? <option value="url">Open URL</option> : null}
+        </select>
+      </div>
+
+      {action === "ephemeral" ? (
+        <div className="dh-field">
+          <label className="dh-label">{labelPrefix}Ephemeral text</label>
+          <textarea
+            className="dh-input dh-textarea"
+            rows={3}
+            placeholder="Only the clicker sees this…"
+            value={value.reply || ""}
+            onChange={(e) => onChange({ reply: e.target.value })}
+          />
+        </div>
+      ) : null}
+
+      {action === "embed" ? (
+        <>
+          <div className="dh-field">
+            <label className="dh-label">{labelPrefix}Target embed</label>
+            <select
+              className="dh-input"
+              value={value.targetEmbed || ""}
+              onChange={(e) => onChange({ targetEmbed: e.target.value })}
+            >
+              <option value="">Select an embed…</option>
+              {embedNames.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <label className="dh-check">
+            <input
+              type="checkbox"
+              checked={Boolean(value.includeComponents)}
+              onChange={(e) => onChange({ includeComponents: e.target.checked })}
+            />
+            Include that embed’s buttons / dropdowns
+          </label>
+          <p className="dh-hint">Off by default — sends a clean copy of the embed without controls.</p>
+        </>
+      ) : null}
+
+      {action === "url" && showUrl ? (
+        <div className="dh-field">
+          <label className="dh-label">{labelPrefix}URL</label>
+          <input
+            className="dh-input"
+            placeholder="https://"
+            value={value.url || ""}
+            onChange={(e) => onChange({ url: e.target.value, style: "LINK" })}
+          />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function ComponentsEditor({
+  components,
+  onChange,
+  embedNames,
+  title = "Buttons & dropdowns",
+}) {
+  function updateAt(idx, patch) {
+    const next = [...(components || [])];
+    next[idx] = { ...next[idx], ...patch };
+    onChange(next);
+  }
+
+  function updateOption(compIdx, optIdx, patch) {
+    const next = [...(components || [])];
+    const options = [...(next[compIdx].options || [])];
+    options[optIdx] = { ...options[optIdx], ...patch };
+    next[compIdx] = { ...next[compIdx], options };
+    onChange(next);
+  }
+
+  return (
+    <div className="dh-comps">
+      <div className="dh-comps-head">
+        <strong>{title}</strong>
+        <div className="dh-comps-add">
+          <button type="button" className="btn ghost" onClick={() => onChange([...(components || []), newComponent("button")])}>
+            + Button
+          </button>
+          <button type="button" className="btn ghost" onClick={() => onChange([...(components || []), newComponent("select")])}>
+            + Dropdown
+          </button>
+        </div>
+      </div>
+
+      {!(components || []).length ? (
+        <p className="dh-hint">Add buttons or a dropdown. Actions can send an ephemeral message or another embed.</p>
+      ) : null}
+
+      {(components || []).map((comp, idx) => (
+        <div className="dh-comp-card" key={comp.id || idx}>
+          <div className="dh-section-head">
+            <strong>{comp.kind === "select" ? `Dropdown ${idx + 1}` : `Button ${idx + 1}`}</strong>
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => onChange((components || []).filter((_, i) => i !== idx))}
+            >
+              Remove
+            </button>
+          </div>
+
+          <div className="dh-field">
+            <label className="dh-label">{comp.kind === "select" ? "Placeholder" : "Label"}</label>
+            <input
+              className="dh-input"
+              value={comp.label || ""}
+              onChange={(e) => updateAt(idx, { label: e.target.value })}
+            />
+          </div>
+
+          {comp.kind === "button" ? (
+            <>
+              <div className="dh-field">
+                <label className="dh-label">Emoji</label>
+                <input
+                  className="dh-input"
+                  placeholder="😀 or <:name:id>"
+                  value={comp.emoji || ""}
+                  onChange={(e) => updateAt(idx, { emoji: e.target.value })}
+                />
+              </div>
+              <div className="dh-field">
+                <label className="dh-label">Color</label>
+                <select
+                  className="dh-input"
+                  value={comp.action === "url" ? "LINK" : comp.style || "PRIMARY"}
+                  disabled={comp.action === "url"}
+                  onChange={(e) => updateAt(idx, { style: e.target.value })}
+                >
+                  {BUTTON_STYLES.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <ActionEditor
+                value={comp}
+                showUrl
+                embedNames={embedNames}
+                onChange={(patch) => updateAt(idx, patch)}
+              />
+            </>
+          ) : (
+            <>
+              {(comp.options || []).map((opt, optIdx) => (
+                <div className="dh-option-card" key={opt.id || optIdx}>
+                  <div className="dh-section-head">
+                    <strong>Option {optIdx + 1}</strong>
+                    <button
+                      type="button"
+                      className="btn ghost"
+                      onClick={() =>
+                        updateAt(idx, {
+                          options: (comp.options || []).filter((_, i) => i !== optIdx),
+                        })
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <div className="dh-field">
+                    <label className="dh-label">Label</label>
+                    <input
+                      className="dh-input"
+                      value={opt.label || ""}
+                      onChange={(e) => updateOption(idx, optIdx, { label: e.target.value })}
+                    />
+                  </div>
+                  <div className="dh-field">
+                    <label className="dh-label">Description</label>
+                    <input
+                      className="dh-input"
+                      value={opt.description || ""}
+                      onChange={(e) => updateOption(idx, optIdx, { description: e.target.value })}
+                    />
+                  </div>
+                  <ActionEditor
+                    value={opt}
+                    embedNames={embedNames}
+                    labelPrefix=""
+                    onChange={(patch) => updateOption(idx, optIdx, patch)}
+                  />
+                </div>
+              ))}
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={() =>
+                  updateAt(idx, {
+                    options: [...(comp.options || []), newOption(`Option ${(comp.options || []).length + 1}`)],
+                  })
+                }
+              >
+                + Add option
+              </button>
+            </>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function PreviewControls({ components }) {
+  const list = Array.isArray(components) ? components : [];
+  if (!list.length) return null;
+  const buttons = [];
+  const selects = [];
+  for (const comp of list) {
+    if (comp.kind === "select") selects.push(comp);
+    else buttons.push(comp);
+  }
+  return (
+    <div className="dh-preview-controls">
+      {buttons.length ? (
+        <div className="dh-preview-btns">
+          {buttons.map((btn, i) => (
+            <span key={btn.id || i} className={`dh-fake-btn ${styleClass(btn.action === "url" ? "LINK" : btn.style)}`}>
+              {btn.emoji ? `${btn.emoji} ` : ""}
+              {btn.label || "Button"}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      {selects.map((sel, i) => (
+        <div key={sel.id || i} className="dh-fake-select">
+          <span>{sel.label || "Choose an option"}</span>
+          <span aria-hidden="true">▾</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function EmbedPreview({ form, botName = "Ascendant" }) {
   const color = `#${normalizeHex(form.color)}`;
   const sections = Array.isArray(form.sections) ? form.sections.filter((s) => String(s.text || "").trim()) : [];
+  const body = String(form.body || "").trim();
+  const empty = !form.title && !body && !sections.length && !form.gif;
+
   return (
     <div className="dh-preview-shell">
       <div className="dh-preview-msg">
@@ -52,31 +381,57 @@ function EmbedPreview({ form, botName = "Ascendant" }) {
                 {form.thumbnail ? <img className="dh-v2-thumb" src={form.thumbnail} alt="" /> : null}
               </div>
             ) : null}
+            {body ? (
+              <div className="dh-v2-section">
+                {(form.title || form.gif) ? <hr className="dh-v2-divider" /> : null}
+                <div className="dh-v2-text">
+                  <DiscordContent content={body} />
+                </div>
+              </div>
+            ) : null}
             {sections.map((section, idx) => (
               <div key={section.id || idx} className="dh-v2-section">
-                {idx > 0 ? <hr className="dh-v2-divider" /> : null}
+                {form.title || body || idx > 0 ? <hr className="dh-v2-divider" /> : null}
                 <div className="dh-v2-section-row">
                   <div className="dh-v2-text">
                     <DiscordContent content={section.text} />
                   </div>
                   {section.thumbnail ? <img className="dh-v2-thumb" src={section.thumbnail} alt="" /> : null}
                 </div>
+                <PreviewControls components={section.components} />
               </div>
             ))}
-            {!form.title && !sections.length && !form.gif ? (
-              <p className="dh-v2-empty">Empty embed — add a title, image, or section.</p>
-            ) : null}
+            {empty ? <p className="dh-v2-empty">Empty embed — add a title, main body, image, or section.</p> : null}
             {form.footer ? (
               <>
                 <hr className="dh-v2-divider" />
                 <p className="dh-v2-footer">-# {form.footer}</p>
               </>
             ) : null}
+            <PreviewControls components={form.components} />
           </div>
         </div>
       </div>
     </div>
   );
+}
+
+function hydrateForm(embed) {
+  return {
+    ...EMPTY,
+    ...embed,
+    color: normalizeHex(embed.color),
+    body: embed.body || "",
+    sections: Array.isArray(embed.sections) && embed.sections.length
+      ? embed.sections.map((s) => ({
+          id: s.id || uid("s"),
+          text: s.text || "",
+          thumbnail: s.thumbnail || "",
+          components: Array.isArray(s.components) ? s.components : [],
+        }))
+      : [],
+    components: Array.isArray(embed.components) ? embed.components : [],
+  };
 }
 
 export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
@@ -85,7 +440,7 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
   const [saving, setSaving] = useState(false);
   const [sending, setSending] = useState(false);
   const [editingName, setEditingName] = useState(null);
-  const [form, setForm] = useState({ ...EMPTY, sections: [newSection()] });
+  const [form, setForm] = useState({ ...EMPTY, sections: [] });
   const [sendChannelId, setSendChannelId] = useState("");
   const [picker, setPicker] = useState(null);
   const [search, setSearch] = useState("");
@@ -94,8 +449,11 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
     content: true,
     media: true,
     sections: true,
+    components: true,
     send: true,
   });
+
+  const embedNames = useMemo(() => embeds.map((e) => e.name).filter(Boolean), [embeds]);
 
   async function loadEmbeds() {
     setLoading(true);
@@ -115,7 +473,7 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
     if (!guildId) return;
     loadEmbeds();
     setEditingName(null);
-    setForm({ ...EMPTY, sections: [newSection()] });
+    setForm({ ...EMPTY, sections: [] });
     setSendChannelId("");
     setSearch("");
   }, [guildId]);
@@ -128,24 +486,13 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
 
   function startNew() {
     setEditingName(null);
-    setForm({ ...EMPTY, sections: [newSection("Welcome to {server}.")] });
+    setForm({ ...EMPTY, sections: [], components: [] });
     setSendChannelId("");
   }
 
   function selectEmbed(embed) {
     setEditingName(embed.name);
-    setForm({
-      ...EMPTY,
-      ...embed,
-      color: normalizeHex(embed.color),
-      sections: Array.isArray(embed.sections) && embed.sections.length
-        ? embed.sections.map((s) => ({
-            id: s.id || newSection().id,
-            text: s.text || "",
-            thumbnail: s.thumbnail || "",
-          }))
-        : [newSection(embed.body || "")],
-    });
+    setForm(hydrateForm(embed));
     setSendChannelId(embed.channelId || "");
   }
 
@@ -179,28 +526,23 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
       const payload = {
         ...form,
         color: normalizeHex(form.color),
+        body: String(form.body || "").trim(),
         sections: (form.sections || [])
           .map((s) => ({
             id: s.id,
             text: String(s.text || "").trim(),
             thumbnail: String(s.thumbnail || "").trim(),
+            components: s.components || [],
           }))
           .filter((s) => s.text),
-        body: (form.sections || []).map((s) => s.text).filter(Boolean).join("\n{v2line}\n"),
+        components: form.components || [],
       };
       const data = editingName
         ? await api.staff.updateEmbed(guildId, editingName, payload)
         : await api.staff.createEmbed(guildId, payload);
       const saved = data.embed;
       setEditingName(saved.name);
-      setForm({
-        ...EMPTY,
-        ...saved,
-        color: normalizeHex(saved.color),
-        sections: Array.isArray(saved.sections) && saved.sections.length
-          ? saved.sections
-          : [newSection()],
-      });
+      setForm(hydrateForm(saved));
       await loadEmbeds();
       onNotice(editingName ? `Saved \`${saved.name}\`.` : `Created \`${saved.name}\`.`);
       onError("");
@@ -279,9 +621,7 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
         />
         <div className="dh-list">
           {loading ? <p className="sub">Loading…</p> : null}
-          {!loading && !filtered.length ? (
-            <p className="sub">No embeds yet. Create one like Discohook.</p>
-          ) : null}
+          {!loading && !filtered.length ? <p className="sub">No embeds yet.</p> : null}
           {filtered.map((embed) => (
             <button
               key={embed.name}
@@ -300,7 +640,7 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
         <div className="dh-editor-top">
           <div>
             <h3>{editingName ? `Edit \`${editingName}\`` : "New embed"}</h3>
-            <p className="sub">Live preview on the right · posts as Discord Components V2</p>
+            <p className="sub">Main body, sections, buttons, and dropdowns with live preview</p>
           </div>
           <div className="dh-editor-actions">
             {editingName ? (
@@ -367,6 +707,16 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
                 />
               </div>
               <div className="dh-field">
+                <label className="dh-label">Main body</label>
+                <textarea
+                  className="dh-input dh-textarea"
+                  rows={5}
+                  placeholder="Primary embed text — shown under the title, before sections…"
+                  value={form.body}
+                  onChange={(e) => patch("body", e.target.value)}
+                />
+              </div>
+              <div className="dh-field">
                 <label className="dh-label">Footer</label>
                 <input
                   className="dh-input"
@@ -419,8 +769,12 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
                   <div className="dh-section-head">
                     <strong>Section {idx + 1}</strong>
                     <div className="dh-section-tools">
-                      <button type="button" className="btn ghost" onClick={() => moveSection(idx, -1)}>↑</button>
-                      <button type="button" className="btn ghost" onClick={() => moveSection(idx, 1)}>↓</button>
+                      <button type="button" className="btn ghost" onClick={() => moveSection(idx, -1)}>
+                        ↑
+                      </button>
+                      <button type="button" className="btn ghost" onClick={() => moveSection(idx, 1)}>
+                        ↓
+                      </button>
                       <button
                         type="button"
                         className="btn ghost"
@@ -448,6 +802,12 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
                     value={section.thumbnail || ""}
                     onChange={(e) => updateSection(idx, { thumbnail: e.target.value })}
                   />
+                  <ComponentsEditor
+                    title="Section controls"
+                    components={section.components || []}
+                    embedNames={embedNames}
+                    onChange={(next) => updateSection(idx, { components: next })}
+                  />
                 </div>
               ))}
               <button
@@ -462,6 +822,21 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
               >
                 + Add section
               </button>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="dh-block">
+          <button type="button" className="dh-block-toggle" onClick={() => toggleBlock("components")}>
+            {openBlocks.components ? "▼" : "▶"} Buttons & dropdowns ({(form.components || []).length})
+          </button>
+          {openBlocks.components ? (
+            <div className="dh-block-body">
+              <ComponentsEditor
+                components={form.components || []}
+                embedNames={embedNames}
+                onChange={(next) => patch("components", next)}
+              />
             </div>
           ) : null}
         </div>
