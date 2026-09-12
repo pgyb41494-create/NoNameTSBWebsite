@@ -78,10 +78,13 @@ export const api = {
       apiFetch(`/api/staff/${guildId}/panels/${encodeURIComponent(key)}`, { method: "PUT", body }),
     deletePanel: (guildId, key) =>
       apiFetch(`/api/staff/${guildId}/panels/${encodeURIComponent(key)}`, { method: "DELETE" }),
-    sendPanel: (guildId, key, channelId) =>
+    sendPanel: (guildId, key, channelId, webhookUrl) =>
       apiFetch(`/api/staff/${guildId}/panels/${encodeURIComponent(key)}/send`, {
         method: "POST",
-        body: { channelId },
+        body: {
+          ...(channelId ? { channelId } : {}),
+          ...(webhookUrl ? { webhookUrl } : {}),
+        },
       }),
     embeds: (guildId) => apiFetch(`/api/staff/${guildId}/embeds`),
     createEmbed: (guildId, body) => apiFetch(`/api/staff/${guildId}/embeds`, { method: "POST", body }),
@@ -89,10 +92,13 @@ export const api = {
       apiFetch(`/api/staff/${guildId}/embeds/${encodeURIComponent(name)}`, { method: "PUT", body }),
     deleteEmbed: (guildId, name) =>
       apiFetch(`/api/staff/${guildId}/embeds/${encodeURIComponent(name)}`, { method: "DELETE" }),
-    sendEmbed: (guildId, name, channelId) =>
+    sendEmbed: (guildId, name, channelId, webhookUrl) =>
       apiFetch(`/api/staff/${guildId}/embeds/${encodeURIComponent(name)}/send`, {
         method: "POST",
-        body: { channelId },
+        body: {
+          ...(channelId ? { channelId } : {}),
+          ...(webhookUrl ? { webhookUrl } : {}),
+        },
       }),
     refreshEmbed: (guildId, name) =>
       apiFetch(`/api/staff/${guildId}/embeds/${encodeURIComponent(name)}/refresh`, {

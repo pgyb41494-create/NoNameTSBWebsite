@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { PickerField, PickerModal } from "../components/PickerModal";
+import WebhookModal, {
+  isDiscordWebhookUrl,
+  loadWebhookUrl,
+  saveWebhookUrl,
+} from "../components/WebhookModal";
 
 const EMPTY_PANEL = {
   key: "",
@@ -54,6 +59,8 @@ export default function PanelsTab({ guildId, roles, channels, roleNames, onError
   const [form, setForm] = useState({ ...EMPTY_PANEL });
   const [sendChannelId, setSendChannelId] = useState("");
   const [picker, setPicker] = useState(null);
+  const [webhookOpen, setWebhookOpen] = useState(false);
+  const [webhookUrl, setWebhookUrl] = useState("");
 
   async function loadPanels() {
     setLoading(true);
@@ -76,6 +83,7 @@ export default function PanelsTab({ guildId, roles, channels, roleNames, onError
     setForm({ ...EMPTY_PANEL, buttons: [] });
     setSearch("");
     setSendChannelId("");
+    setWebhookUrl(loadWebhookUrl(guildId));
   }, [guildId]);
 
   const filtered = useMemo(() => {
@@ -134,21 +142,38 @@ export default function PanelsTab({ guildId, roles, channels, roleNames, onError
 
   async function sendPanel() {
     if (!editingKey) return;
-    if (!sendChannelId) {
-      onError("Pick a channel first.");
+    if (!sendChannelId && !webhookUrl) {
+      onError("Pick a channel or save a webhook first.");
       return;
     }
     setSending(true);
     try {
-      await api.staff.sendPanel(guildId, editingKey, sendChannelId);
-      const chName = channels.find((c) => c.id === sendChannelId)?.name || sendChannelId;
-      onNotice(`Panel posted to #${chName}.`);
+      await api.staff.sendPanel(guildId, editingKey, sendChannelId, webhookUrl);
+      if (sendChannelId) {
+        const chName = channels.find((c) => c.id === sendChannelId)?.name || sendChannelId;
+        onNotice(`Panel posted to #${chName}.`);
+      } else {
+        onNotice("Panel posted via webhook.");
+      }
       onError("");
     } catch (err) {
       onError(err.message);
     } finally {
       setSending(false);
     }
+  }
+
+  function persistWebhook(next) {
+    const cleaned = String(next || "").trim();
+    if (cleaned && !isDiscordWebhookUrl(cleaned)) {
+      onError("Paste a full Discord webhook URL (https://discord.com/api/webhooks/…).");
+      return;
+    }
+    setWebhookUrl(cleaned);
+    saveWebhookUrl(guildId, cleaned);
+    setWebhookOpen(false);
+    onNotice(cleaned ? "Webhook saved." : "Webhook cleared.");
+    onError("");
   }
 
   async function deletePanel() {
@@ -393,14 +418,24 @@ export default function PanelsTab({ guildId, roles, channels, roleNames, onError
           {editingKey ? (
             <>
               <h3>Post to Discord</h3>
+              <div className="dash-form" style={{ marginBottom: 12 }}>
+                <button className="btn" type="button" onClick={() => setWebhookOpen(true)}>
+                  {webhookUrl ? "Webhook set" : "Add webhook"}
+                </button>
+              </div>
               <PickerField
                 label="Channel"
                 placeholder="Select a channel"
                 value={channels.find((c) => c.id === sendChannelId)?.name ? `#${channels.find((c) => c.id === sendChannelId).name}` : ""}
                 onClick={() => setPicker({ kind: "channel" })}
               />
-              <button className="btn" type="button" disabled={sending || !sendChannelId} onClick={sendPanel}>
-                {sending ? "Posting…" : "Post panel"}
+              <button
+                className="btn"
+                type="button"
+                disabled={sending || (!sendChannelId && !webhookUrl)}
+                onClick={sendPanel}
+              >
+                {sending ? "Posting…" : webhookUrl && !sendChannelId ? "Post via webhook" : "Post panel"}
               </button>
               <p className="sub">
                 Or run <code>/panel</code> in Discord and pick this panel from autocomplete.
@@ -409,6 +444,14 @@ export default function PanelsTab({ guildId, roles, channels, roleNames, onError
           ) : null}
         </div>
       </div>
+
+      <WebhookModal
+        open={webhookOpen}
+        value={webhookUrl}
+        onClose={() => setWebhookOpen(false)}
+        onSave={persistWebhook}
+        onClear={() => persistWebhook("")}
+      />
 
       <PickerModal
         open={picker?.kind === "roles"}

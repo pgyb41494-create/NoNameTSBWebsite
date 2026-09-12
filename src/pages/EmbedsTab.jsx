@@ -3,6 +3,11 @@ import { createPortal } from "react-dom";
 import { api, brand } from "../api";
 import { PickerField, PickerModal } from "../components/PickerModal";
 import { DiscordContent } from "../components/DiscordMessage";
+import WebhookModal, {
+  isDiscordWebhookUrl,
+  loadWebhookUrl,
+  saveWebhookUrl,
+} from "../components/WebhookModal";
 
 const EMPTY = {
   name: "",
@@ -1383,7 +1388,21 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
     setEditingName(null);
     setForm({ ...EMPTY });
     setSendChannelId("");
+    setWebhookUrl(loadWebhookUrl(guildId));
   }, [guildId]);
+
+  function persistWebhook(next) {
+    const cleaned = String(next || "").trim();
+    if (cleaned && !isDiscordWebhookUrl(cleaned)) {
+      onError("Paste a full Discord webhook URL (https://discord.com/api/webhooks/…).");
+      return;
+    }
+    setWebhookUrl(cleaned);
+    saveWebhookUrl(guildId, cleaned);
+    setWebhookOpen(false);
+    onNotice(cleaned ? "Webhook saved." : "Webhook cleared.");
+    onError("");
+  }
 
   function patch(updates) {
     setForm((prev) => ({ ...prev, ...updates }));
@@ -1459,15 +1478,19 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
       onError("Save the embed first, then send it.");
       return;
     }
-    if (!sendChannelId) {
-      onError("Pick a channel to send to.");
+    if (!sendChannelId && !webhookUrl) {
+      onError("Pick a channel or save a webhook to send to.");
       return;
     }
     setSending(true);
     try {
-      const result = await api.staff.sendEmbed(guildId, editingName, sendChannelId);
+      const result = await api.staff.sendEmbed(guildId, editingName, sendChannelId, webhookUrl);
       setForm((prev) => ({ ...prev, ...(result.embed || {}) }));
-      onNotice(`Posted \`${editingName}\` to the channel.`);
+      onNotice(
+        sendChannelId
+          ? `Posted \`${editingName}\` to the channel.`
+          : `Posted \`${editingName}\` via webhook.`
+      );
       onError("");
       await loadEmbeds();
     } catch (err) {
@@ -1534,7 +1557,7 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
               type="button"
               onClick={() => setWebhookOpen(true)}
             >
-              {webhookUrl ? "Webhook set" : "Webhook"}
+              {webhookUrl ? "Webhook set" : "Add webhook"}
             </button>
             <div className="dh-field dk-name-field">
               <input
@@ -1560,7 +1583,7 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
             <button className="dk-toolbar-btn" type="button" disabled={!editingName || !form.messageId} onClick={refreshEmbed}>
               Refresh
             </button>
-            <button className="dk-toolbar-btn" type="button" disabled={sending || !editingName} onClick={sendEmbed}>
+            <button className="dk-toolbar-btn" type="button" disabled={sending || !editingName || (!sendChannelId && !webhookUrl)} onClick={sendEmbed}>
               {sending ? "Sending…" : "Send"}
             </button>
             <button className="dk-toolbar-btn dk-toolbar-btn-primary" type="button" disabled={saving} onClick={saveEmbed}>
@@ -1597,46 +1620,13 @@ export default function EmbedsTab({ guildId, channels, onError, onNotice }) {
 
       <MessageChooser open={chooserOpen} onClose={() => setChooserOpen(false)} onPick={pickMessageType} />
 
-      {webhookOpen ? (
-        <div className="dk-chooser-overlay" onClick={() => setWebhookOpen(false)} role="presentation">
-          <div className="dk-link-modal" role="dialog" aria-modal="true" aria-label="Webhook" onClick={(e) => e.stopPropagation()}>
-            <header className="dk-chooser-head">
-              <h3>Webhook</h3>
-              <button type="button" className="dk-chooser-close" onClick={() => setWebhookOpen(false)} aria-label="Close">×</button>
-            </header>
-            <div className="dk-link-body">
-              <div className="dk-link-info">
-                <strong>Add a Discord webhook</strong>
-                <p>Paste a channel webhook URL to use when sending. You can still send through the bot channel picker.</p>
-              </div>
-              <div className="dh-field">
-                <label className="dh-label">Webhook URL</label>
-                <input
-                  className="dh-input"
-                  placeholder="https://discord.com/api/webhooks/…"
-                  value={webhookUrl}
-                  onChange={(e) => setWebhookUrl(e.target.value)}
-                />
-              </div>
-              <div className="dk-link-actions">
-                <button
-                  type="button"
-                  className="dk-btn dk-btn-gray"
-                  onClick={() => {
-                    setWebhookUrl("");
-                    setWebhookOpen(false);
-                  }}
-                >
-                  Clear
-                </button>
-                <button type="button" className="dk-btn dk-btn-blurple" onClick={() => setWebhookOpen(false)}>
-                  Save Webhook
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <WebhookModal
+        open={webhookOpen}
+        value={webhookUrl}
+        onClose={() => setWebhookOpen(false)}
+        onSave={persistWebhook}
+        onClear={() => persistWebhook("")}
+      />
 
       <PickerModal
         open={picker?.kind === "channel"}
