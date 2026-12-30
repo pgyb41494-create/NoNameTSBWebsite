@@ -1,9 +1,11 @@
 import { getAuthToken } from "./auth";
 
 const NAME = import.meta.env.VITE_BOT_NAME || "Ascendant";
-export const API = (
-  import.meta.env.VITE_API_URL || "https://nonametsbapi-production.up.railway.app"
-).replace(/\/$/, "");
+const CURRENT_API = "https://nonametsbapi-production-b0d68f6a.up.railway.app";
+const RETIRED_API = "https://nonametsbapi-production.up.railway.app";
+const configured = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+// The retired address may still be set in the host's VITE_API_URL.
+export const API = !configured || configured === RETIRED_API ? CURRENT_API : configured;
 
 export const brand = {
   name: NAME,
